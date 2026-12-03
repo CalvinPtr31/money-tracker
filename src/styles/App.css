@@ -646,6 +646,13 @@ button.hit span {
   display: none;
 }
 
+.back {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+}
+
 .edit-profile {
   padding: 0.7rem;
   border: 1px solid var(--border);
