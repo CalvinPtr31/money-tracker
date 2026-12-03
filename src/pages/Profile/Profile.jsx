@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import Avatar from '../../components/Avatar.jsx'
+import Button from '../../components/Button.jsx'
 import Field from '../../components/Field.jsx'
 import LogoutButton from '../../components/LogoutButton.jsx'
 import { AVATAR_TYPES, displayName, validateAvatar, validatePasswordChange } from '../../lib/profile.js'
@@ -16,6 +18,9 @@ const fail = (message) => {
 }
 
 function Profile({ user }) {
+  // Only matters on narrow screens; wider ones always show the forms.
+  const [editing, setEditing] = useState(false)
+
   async function savePhoto(data) {
     const file = data.get('photo')
     fail(validateAvatar(file))
@@ -55,7 +60,10 @@ function Profile({ user }) {
 
   return (
     <>
-      <h1>Profil</h1>
+      <h1>
+        <span className="desktop-only">Profil</span>
+        <span className="mobile-only">Pengaturan</span>
+      </h1>
       <section className="panel identity">
         <Avatar url={user.user_metadata?.avatar_url} large />
         <div>
@@ -64,7 +72,10 @@ function Profile({ user }) {
         </div>
         <LogoutButton />
       </section>
-      <div className="panels">
+      <Button variant="mobile-only" aria-expanded={editing} aria-controls="account-forms" onClick={() => setEditing(!editing)}>
+        Ubah profil
+      </Button>
+      <div id="account-forms" className={editing ? 'panels account-forms open' : 'panels account-forms'}>
         <ProfileForm title="Foto profil" submitLabel="Unggah foto" action={savePhoto}>
           <Field label="JPG, PNG, atau WebP, maksimal 2 MB">
             <input name="photo" type="file" accept={AVATAR_TYPES.join(',')} required />

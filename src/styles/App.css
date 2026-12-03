@@ -647,6 +647,10 @@ button.hit span {
 
 /* Same breakpoint as the mobile menu. */
 @media (max-width: 800px) {
+  .app .account-forms:not(.open) {
+    display: none;
+  }
+
   .app .profile-settings {
     display: grid;
   }

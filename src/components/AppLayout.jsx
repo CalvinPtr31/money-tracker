@@ -25,13 +25,13 @@ function AppLayout({ user }) {
               <Icon name={icon} /> {label}
             </NavLink>
           ))}
-          {/* The mobile bar is full: there, settings are part of the profile page. */}
+          {/* The mobile bar is full: there, the profile page doubles as settings. */}
           <NavLink to="/pengaturan" className="desktop-only">
             <Icon name="settings" /> Pengaturan
           </NavLink>
           {/* On desktop the profile is reached from the top bar. */}
           <NavLink to="/profil" className="mobile-only">
-            <Icon name="account" /> Profil
+            <Icon name="settings" /> Pengaturan
           </NavLink>
         </nav>
         <LogoutButton className="side-logout" />

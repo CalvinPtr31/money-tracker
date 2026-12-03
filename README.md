@@ -1,16 +1,96 @@
-# React + Vite
+<img src="public/favicon.svg" alt="" width="72">
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+# Kantongku
 
-Currently, two official plugins are available:
+Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.3.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Fitur
 
-## React Compiler
+- **Akun:** daftar dan login dengan email. Data tiap pengguna dipisahkan dengan Row Level Security Supabase.
+- **Ringkasan:** saldo total yang bisa diatur manual, pemasukan dan pengeluaran bulan ini, pengeluaran per kategori, dan transaksi terakhir.
+- **Sembunyikan nominal:** ikon mata di sebelah saldo menyamarkan semua nominal di perangkat tersebut.
+- **Kantong budget:** pisahkan uang ke beberapa kantong, pindahkan, isi ulang, ubah tanggal mulai, dan arsipkan.
+- **Transaksi:** tambah, ubah, hapus, filter menurut bulan, jenis, dan kategori, 20 transaksi per halaman.
+- **Arus kas:** grafik garis harian, bulanan, dan tahunan, dengan filter kategori.
+- **Target:** menabung untuk suatu barang dengan harga dan tenggat opsional, progres, saran tabungan per bulan, riwayat, dan tarik tabungan.
+- **Profil:** ganti foto, username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di balik tombol Ubah profil.
+- **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Kategori transaksi saat ini tetap: Makan, Transport, Belanja, Tagihan, Gaji, dan Lainnya.
 
-## Expanding the Oxlint configuration
+## Teknologi
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+React, Vite, React Router, Supabase (auth, database, storage), Bun, dan oxlint.
+
+## Menjalankan di lokal
+
+Butuh [Bun](https://bun.sh) dan project [Supabase](https://supabase.com).
+
+1. Pasang dependency:
+
+   ```sh
+   bun install
+   ```
+
+2. Buat file `.env.local` di root project:
+
+   ```sh
+   VITE_SUPABASE_URL=https://<project>.supabase.co
+   VITE_SUPABASE_ANON_KEY=<anon key>
+   ```
+
+   Pakai anon key. Jangan pernah memakai `service_role` key di aplikasi ini.
+
+3. Siapkan database (lihat di bawah).
+
+4. Jalankan:
+
+   ```sh
+   bun run dev
+   ```
+
+## Setup database
+
+Di Supabase, buka **SQL Editor**, lalu jalankan isi file berikut satu per satu sesuai urutan. Masing-masing cukup sekali.
+
+| Urutan | File | Isi |
+| --- | --- | --- |
+| 1 | `supabase/schema.sql` | Tabel transaksi |
+| 2 | `supabase/balance.sql` | Pengaturan saldo |
+| 3 | `supabase/pockets.sql` | Kantong budget |
+| 4 | `supabase/pocket_date.sql` | Ubah tanggal mulai kantong |
+| 5 | `supabase/edit_transaction.sql` | Ubah transaksi |
+| 6 | `supabase/targets.sql` | Target tabungan |
+| 7 | `supabase/avatars.sql` | Penyimpanan foto profil |
+
+Bucket foto profil bersifat publik: siapa pun yang punya URL foto bisa melihatnya.
+
+## Perintah
+
+| Perintah | Fungsi |
+| --- | --- |
+| `bun run dev` | Server pengembangan |
+| `bun test` | Menjalankan test |
+| `bun run lint` | Memeriksa kode dengan oxlint |
+| `bun run build` | Build produksi ke `dist/` |
+| `bun run preview` | Melihat hasil build |
+
+## Deploy ke Vercel
+
+1. Hubungkan repository ke Vercel.
+2. Di **Settings > Environment Variables**, isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+3. Deploy. Setiap kali environment variable diubah, deploy ulang.
+
+`vercel.json` mengarahkan semua alamat ke `index.html`, sehingga halaman seperti `/target` bisa di-refresh.
+
+## Struktur folder
+
+```text
+src/
+  components/   komponen yang dipakai bersama
+  lib/          logika (transaksi, kantong, profil, privasi), Supabase, dan test
+  pages/        halaman: Auth, Overview, Transactions, Targets, Profile, Settings
+  styles/       CSS
+supabase/       skrip SQL
+public/         file statis, termasuk logo
+```
