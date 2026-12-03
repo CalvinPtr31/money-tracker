@@ -641,14 +641,29 @@ button.hit span {
   gap: 1rem;
 }
 
-.app .profile-settings {
+.app .profile-settings,
+.app .edit-profile {
   display: none;
+}
+
+.edit-profile {
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--raised);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
 }
 
 /* Same breakpoint as the mobile menu. */
 @media (max-width: 800px) {
-  .app .account-forms:not(.open) {
+  .app .inline-account {
     display: none;
+  }
+
+  .app .edit-profile {
+    display: block;
   }
 
   .app .profile-settings {

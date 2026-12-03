@@ -5,6 +5,7 @@ import Loading from './components/Loading.jsx'
 import TransactionsGate from './components/TransactionsGate.jsx'
 import { supabase } from './lib/supabase.js'
 import Auth from './pages/Auth/Auth.jsx'
+import EditProfile from './pages/Profile/EditProfile.jsx'
 import Overview from './pages/Overview/Overview.jsx'
 import Profile from './pages/Profile/Profile.jsx'
 import Settings from './pages/Settings/Settings.jsx'
@@ -35,6 +36,7 @@ function App() {
             <Route path="pengaturan" element={<Settings />} />
           </Route>
           <Route path="profil" element={<Profile user={session.user} />} />
+          <Route path="profil/ubah" element={<EditProfile user={session.user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

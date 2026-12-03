@@ -2,7 +2,7 @@
 
 # Kantongku
 
-Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.3.
+Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.4.
 
 ## Fitur
 
@@ -13,7 +13,7 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 - **Transaksi:** tambah, ubah, hapus, filter menurut bulan, jenis, dan kategori, 20 transaksi per halaman.
 - **Arus kas:** grafik garis harian, bulanan, dan tahunan, dengan filter kategori.
 - **Target:** menabung untuk suatu barang dengan harga dan tenggat opsional, progres, saran tabungan per bulan, riwayat, dan tarik tabungan.
-- **Profil:** ganti foto, username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di balik tombol Ubah profil.
+- **Profil:** ganti foto, username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat tombol Ubah profil.
 - **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
 
 Kategori transaksi saat ini tetap: Makan, Transport, Belanja, Tagihan, Gaji, dan Lainnya.
