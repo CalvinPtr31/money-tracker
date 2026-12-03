@@ -1,15 +1,34 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
 import AddTransaction from '../../components/AddTransaction.jsx'
+import Button from '../../components/Button.jsx'
 import Field from '../../components/Field.jsx'
+import Modal from '../../components/Modal.jsx'
+import TransactionForm from '../../components/TransactionForm.jsx'
 import TransactionList from '../../components/TransactionList.jsx'
-import { CATEGORIES, filterTransactions } from '../../lib/transactions.js'
+import { CATEGORIES, filterTransactions, paginate } from '../../lib/transactions.js'
+
+const PAGE_SIZE = 10
 
 function Transactions() {
-  const { transactions, wallet, pocketNames, add, remove } = useOutletContext()
+  const { transactions, wallet, pocketNames, add, update, editContext, remove } = useOutletContext()
   const [filter, setFilter] = useState({ month: '', type: '', category: '' })
   const [showFilter, setShowFilter] = useState(false)
-  const change =(event) => setFilter({ ...filter, [event.target.name]: event.target.value })
+  const [editing, setEditing] = useState(null)
+  const [page, setPage] = useState(1)
+  const change = (event) => {
+    setFilter({ ...filter, [event.target.name]: event.target.value })
+    setPage(1)
+  }
+  const shown = paginate(filterTransactions(transactions, filter), page, PAGE_SIZE)
+
+  async function save(transaction, cover) {
+    const failure = await update(editing.id, transaction, cover)
+    if (!failure) setEditing(null)
+    return failure
+  }
+
+  const context = editing && editContext(editing.id)
 
   return (
     <>
@@ -43,12 +62,32 @@ function Transactions() {
           </Field>
         </div>
         <TransactionList
-          transactions={filterTransactions(transactions, filter)}
+          transactions={shown.items}
           pocketNames={pocketNames}
+          onEdit={setEditing}
           onDelete={remove}
           emptyText={transactions.length ? 'Tidak ada transaksi yang cocok.' : undefined}
         />
+        {shown.pages > 1 && (
+          <div className="pager">
+            <Button disabled={shown.page === 1} onClick={() => setPage(shown.page - 1)}>Sebelumnya</Button>
+            <span className="muted" aria-live="polite">Halaman {shown.page} dari {shown.pages}</span>
+            <Button disabled={shown.page === shown.pages} onClick={() => setPage(shown.page + 1)}>Berikutnya</Button>
+          </div>
+        )}
       </section>
+      {editing && (
+        <Modal label="Ubah transaksi" onClose={() => setEditing(null)}>
+          <TransactionForm
+            wallet={context.wallet}
+            initial={editing}
+            initialCover={context.cover}
+            pocketNames={pocketNames}
+            onSubmit={save}
+          />
+          <Button variant="link" onClick={() => setEditing(null)}>Batal</Button>
+        </Modal>
+      )}
     </>
   )
 }

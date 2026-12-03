@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Button from '../../components/Button.jsx'
+import Button from './Button.jsx'
 import FormModal from './FormModal.jsx'
 
 // A button that opens a FormModal.

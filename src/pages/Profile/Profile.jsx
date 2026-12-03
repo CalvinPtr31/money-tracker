@@ -92,6 +92,7 @@ function Profile({ user }) {
           </Field>
         </ProfileForm>
       </div>
+      <p className="muted">Kantongku v{__APP_VERSION__}</p>
     </>
   )
 }

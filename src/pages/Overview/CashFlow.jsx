@@ -1,47 +1,114 @@
 import { useState } from 'react'
 import Button from '../../components/Button.jsx'
-import { formatMonth, formatRupiah } from '../../lib/transactions.js'
+import {
+  CATEGORIES,
+  dailySeries,
+  filterTransactions,
+  formatDate,
+  formatMonth,
+  formatRupiah,
+  monthlySeries,
+  summarize,
+  today,
+  yearlySeries,
+} from '../../lib/transactions.js'
+import LineChart from './LineChart.jsx'
 
 const TABS = [
   { key: 'income', label: 'Pemasukan' },
   { key: 'expense', label: 'Pengeluaran' },
-  { key: 'net', label: 'Selisih' },
 ]
 
-function CashFlow({ series }) {
-  const [tab, setTab] = useState('income')
-  const [selected, setSelected] = useState(series.length - 1)
-  const max = Math.max(1, ...series.map((m) => Math.abs(m[tab])))
-  const active = series[selected]
+const MODES = [
+  { key: 'day', label: 'Harian' },
+  { key: 'month', label: 'Bulanan' },
+  { key: 'year', label: 'Tahunan' },
+]
+
+function CashFlow({ transactions }) {
+  const now = today()
+  const currentMonth = now.slice(0, 7)
+  const currentYear = currentMonth.slice(0, 4)
+  const [tab, setTab] = useState('expense')
+  const [mode, setMode] = useState('month')
+  const [year, setYear] = useState(currentYear)
+  const [month, setMonth] = useState(currentMonth)
+  const [selected, setSelected] = useState(null)
+  const [category, setCategory] = useState('')
+
+  const years = yearlySeries(transactions, currentYear)
+  const shown = filterTransactions(transactions, { category })
+  const view = {
+    day: {
+      current: now,
+      series: () =>
+        dailySeries(shown, month).map((d) => ({
+          ...d,
+          key: d.day,
+          short: String(Number(d.day.slice(8))),
+          long: formatDate(d.day),
+        })),
+    },
+    month: {
+      current: currentMonth,
+      series: () =>
+        monthlySeries(shown, `${year}-12`, 12).map((m) => ({
+          ...m,
+          key: m.month,
+          short: formatMonth(m.month),
+          long: formatMonth(m.month, { month: 'long', year: 'numeric' }),
+        })),
+    },
+    year: {
+      current: currentYear,
+      series: () => years.map(({ year }) => ({ key: year, short: year, long: year, ...summarize(filterTransactions(shown, { month: year })) })),
+    },
+  }[mode]
+  const series = view.series()
+  // Falls back to the current period, or to the last bar when another range is shown.
+  const active =
+    series.find((s) => s.key === selected) ??
+    series.find((s) => s.key === view.current) ??
+    series.at(-1)
 
   return (
     <section className="panel">
-      <h2>Arus kas</h2>
+      <div className="page-head">
+        <h2>Arus kas</h2>
+        <div className="tabs">
+          {MODES.map(({ key, label }) => (
+            <Button key={key} variant="tab" aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</Button>
+          ))}
+          {mode === 'day' && (
+            // An emptied month input is ignored, so the chart always has a month.
+            <input type="month" aria-label="Bulan" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+          )}
+          {mode === 'month' && (
+            <select aria-label="Tahun" value={year} onChange={(e) => setYear(e.target.value)}>
+              {years.map((y) => <option key={y.year}>{y.year}</option>)}
+            </select>
+          )}
+          <select aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">Semua kategori</option>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      </div>
       <div className="tabs">
         {TABS.map(({ key, label }) => (
           <Button key={key} variant="tab" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</Button>
         ))}
       </div>
       <p className="readout" aria-live="polite">
-        {formatMonth(active.month, { month: 'long', year: 'numeric' })}: <strong>{formatRupiah(active[tab])}</strong>
+        {active.long}: <strong>{formatRupiah(active[tab])}</strong>
       </p>
-      <div className="bars">
-        {series.map((m, i) => (
-          <Button
-            key={m.month}
-            variant="column"
-            aria-pressed={i === selected}
-            aria-label={`${formatMonth(m.month, { month: 'long', year: 'numeric' })}: ${formatRupiah(m[tab])}`}
-            onClick={() => setSelected(i)}
-            onMouseEnter={() => setSelected(i)}
-          >
-            <span className="track">
-              <span className={m[tab] < 0 ? 'fill negative' : 'fill'} style={{ height: `${(Math.abs(m[tab]) / max) * 100}%` }} />
-            </span>
-            <span>{formatMonth(m.month)}</span>
-          </Button>
-        ))}
-      </div>
+      <LineChart
+        points={series.map((s) => ({ key: s.key, short: s.short, long: s.long, value: s.key > view.current ? null : s[tab] }))}
+        activeKey={active.key}
+        onSelect={setSelected}
+        tone={tab}
+        dense={mode === 'day'}
+      />
     </section>
   )
 }

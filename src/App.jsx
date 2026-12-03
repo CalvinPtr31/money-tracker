@@ -7,6 +7,7 @@ import { supabase } from './lib/supabase.js'
 import Auth from './pages/Auth/Auth.jsx'
 import Overview from './pages/Overview/Overview.jsx'
 import Profile from './pages/Profile/Profile.jsx'
+import Targets from './pages/Targets/Targets.jsx'
 import Transactions from './pages/Transactions/Transactions.jsx'
 import './styles/App.css'
 
@@ -29,6 +30,7 @@ function App() {
           <Route element={<TransactionsGate />}>
             <Route index element={<Overview />} />
             <Route path="transaksi" element={<Transactions />} />
+            <Route path="target" element={<Targets />} />
           </Route>
           <Route path="profil" element={<Profile user={session.user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

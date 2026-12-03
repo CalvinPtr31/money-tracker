@@ -1,6 +1,6 @@
 import Field from '../../components/Field.jsx'
 import { today, validateBalance } from '../../lib/transactions.js'
-import DialogForm from './DialogForm.jsx'
+import DialogForm from '../../components/DialogForm.jsx'
 
 function SetBalance({ onSave }) {
   function save(data) {

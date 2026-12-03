@@ -7,17 +7,29 @@ import Card from './Card.jsx'
 import Field from './Field.jsx'
 import PocketOptions from './PocketOptions.jsx'
 
-function TransactionForm({ wallet, onAdd }) {
+// With `initial` the form edits that transaction; `wallet` must then exclude it.
+function TransactionForm({ wallet, onSubmit, initial, initialCover, pocketNames }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [type, setType] = useState('expense')
-  const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(today)
-  const [pocketId, setPocketId] = useState('')
-  const [coverId, setCoverId] = useState('')
+  const [type, setType] = useState(initial?.type ?? 'expense')
+  const [amount, setAmount] = useState(String(initial?.amount ?? ''))
+  const [date, setDate] = useState(initial?.date ?? today)
+  const [pocketId, setPocketId] = useState(initial?.pocket_id ?? '')
+  const [coverId, setCoverId] = useState(
+    () => wallet.pockets.find((p) => p.id === initialCover?.from_pocket)?.id ?? '',
+  )
 
   const pocket = wallet.pockets.find((p) => p.id === pocketId)
-  const missing = shortfall({ type, amount: Number(amount), date }, pocket)
+  // An edit that leaves the money untouched keeps the existing cover (see update_transaction).
+  const sameMoney =
+    initial &&
+    type === initial.type &&
+    Number(amount) === initial.amount &&
+    date === initial.date &&
+    pocketId === (initial.pocket_id ?? '')
+  const missing = sameMoney ? 0 : shortfall({ type, amount: Number(amount), date }, pocket)
+  // An archived pocket is not in the wallet, but the transaction may still belong to it.
+  const archivedId = initial?.pocket_id && !wallet.pockets.some((p) => p.id === initial.pocket_id) ? initial.pocket_id : null
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -35,13 +47,13 @@ function TransactionForm({ wallet, onAdd }) {
     const invalid = validate(transaction) ?? (missing && source ? validateAmount(missing, source.balance) : null)
     if (invalid) return setError(invalid)
     setBusy(true)
-    const failure = await onAdd(transaction, { from: coverId || null, amount: missing })
+    const failure = await onSubmit(transaction, { from: coverId || null, amount: missing })
     setBusy(false)
     setError(failure ?? '')
   }
 
   return (
-    <Card title="Tambah transaksi" onSubmit={handleSubmit}>
+    <Card title={initial ? 'Ubah transaksi' : 'Tambah transaksi'} onSubmit={handleSubmit}>
       <Field label="Jenis">
         <select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="expense">Pengeluaran</option>
@@ -60,6 +72,7 @@ function TransactionForm({ wallet, onAdd }) {
           }}
         >
           <PocketOptions wallet={wallet} />
+          {archivedId && <option value={archivedId}>{pocketNames.get(archivedId)} (diarsipkan)</option>}
         </select>
       </Field>
       {pocket && date && date < pocket.date && (
@@ -76,7 +89,7 @@ function TransactionForm({ wallet, onAdd }) {
         </Field>
       )}
       <Field label="Kategori">
-        <select name="category">
+        <select name="category" defaultValue={initial?.category}>
           {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
         </select>
       </Field>
@@ -84,7 +97,7 @@ function TransactionForm({ wallet, onAdd }) {
         <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
       <Field label="Catatan">
-        <input name="note" maxLength={200} />
+        <input name="note" maxLength={200} defaultValue={initial?.note} />
       </Field>
       <Button type="submit" disabled={busy}>Simpan</Button>
       {error && <Alert>{error}</Alert>}

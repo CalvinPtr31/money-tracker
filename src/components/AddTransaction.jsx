@@ -20,7 +20,7 @@ function AddTransaction({ wallet, onAdd }) {
       </Button>
       {open && (
         <Modal label="Tambah transaksi" onClose={() => setOpen(false)}>
-          <TransactionForm wallet={wallet} onAdd={add} />
+          <TransactionForm wallet={wallet} onSubmit={add} />
           <Button variant="link" onClick={() => setOpen(false)}>Batal</Button>
         </Modal>
       )}

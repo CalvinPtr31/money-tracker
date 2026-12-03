@@ -56,7 +56,7 @@ export function summarize(transactions) {
   return { income, expense, balance: income - expense }
 }
 
-// Empty filter values match everything. month is YYYY-MM.
+// Empty filter values match everything. month is a date prefix: YYYY, YYYY-MM or YYYY-MM-DD.
 export const filterTransactions = (transactions, { month = '', type = '', category = '' }) =>
   transactions.filter(
     (t) =>
@@ -85,6 +85,51 @@ export function monthlySeries(transactions, endMonth, count) {
     const { income, expense, balance } = summarize(filterTransactions(transactions, { month: key }))
     return { month: key, income, expense, net: balance }
   })
+}
+
+// Every day of month (YYYY-MM), in order.
+export function dailySeries(transactions, month) {
+  const [year, number] = month.split('-').map(Number)
+  return Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => {
+    const day = today(new Date(year, number - 1, i + 1))
+    const { income, expense, balance } = summarize(filterTransactions(transactions, { month: day }))
+    return { day, income, expense, net: balance }
+  })
+}
+
+// Every year from the oldest to the newest transaction, always including currentYear. Oldest first.
+export function yearlySeries(transactions, currentYear) {
+  const years = [Number(currentYear), ...transactions.map((t) => Number(t.date.slice(0, 4)))]
+  const first = years.reduce((a, b) => Math.min(a, b))
+  const last = years.reduce((a, b) => Math.max(a, b))
+  return Array.from({ length: last - first + 1 }, (_, i) => {
+    const year = String(first + i)
+    const { income, expense, balance } = summarize(filterTransactions(transactions, { month: year }))
+    return { year, income, expense, net: balance }
+  })
+}
+
+// Round tick values, lowest first, that cover every value and zero.
+export function axisTicks(values) {
+  const min = values.reduce((a, b) => Math.min(a, b), 0)
+  const max = values.reduce((a, b) => Math.max(a, b), 0)
+  const rough = (max - min || 3) / 3
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const step = [1, 2, 5, 10].find((n) => n * power >= rough) * power
+  const first = Math.floor(min / step)
+  const last = Math.ceil(max / step) || (min ? 0 : 3)
+  return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step)
+}
+
+const compact = new Intl.NumberFormat('id-ID', { notation: 'compact' })
+
+export const formatCompact = (amount) => compact.format(amount)
+
+// page starts at 1 and is clamped, so deleting the last row of the last page steps back.
+export function paginate(items, page, size) {
+  const pages = Math.max(1, Math.ceil(items.length / size))
+  const current = Math.min(Math.max(1, page), pages)
+  return { items: items.slice((current - 1) * size, current * size), page: current, pages }
 }
 
 // null when there is no previous value to compare against.

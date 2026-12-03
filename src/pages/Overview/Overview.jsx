@@ -66,7 +66,7 @@ function Overview() {
           <SpendingBreakdown categories={expenseByCategory(filterTransactions(transactions, { month }))} />
         </section>
       </div>
-      <CashFlow series={series} />
+      <CashFlow transactions={transactions} />
       <section className="panel">
         <div className="page-head">
           <h2>Transaksi terakhir</h2>

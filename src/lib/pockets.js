@@ -22,7 +22,39 @@ export function summarizePockets(transactions, anchor, pockets, moves) {
     .filter((p) => !p.archived)
     .map((p) => ({ ...p, balance: pocketBalance(p, transactions, moves) }))
   const main = total - active.reduce((sum, p) => sum + p.balance, 0)
-  return { total, main, pockets: active }
+  // Targets are pockets with a price; they are listed apart from the budget pockets.
+  return { total, main, pockets: active.filter((p) => !p.target), targets: active.filter((p) => p.target) }
+}
+
+// The wallet as if one transaction and its cover move had never happened, for editing it.
+export const walletWithout = (id, transactions, anchor, pockets, moves) =>
+  summarizePockets(
+    transactions.filter((t) => t.id !== id),
+    anchor,
+    pockets,
+    moves.filter((m) => m.transaction_id !== id),
+  )
+
+export function targetProgress({ target, deadline }, saved, now) {
+  const remaining = Math.max(0, target - saved)
+  const reached = remaining === 0
+  const overdue = Boolean(deadline) && !reached && deadline < now
+  let perMonth = null
+  if (deadline && !reached && !overdue) {
+    const [year, month] = deadline.split('-').map(Number)
+    const [nowYear, nowMonth] = now.split('-').map(Number)
+    perMonth = Math.ceil(remaining / Math.max(1, (year - nowYear) * 12 + month - nowMonth))
+  }
+  // Rounded down, so 100% only shows once the target is really reached.
+  const percent = Math.min(100, Math.floor((Math.max(0, saved) / target) * 100))
+  return { percent, remaining, reached, overdue, perMonth }
+}
+
+export function validateTarget({ name, target, deadline }, now) {
+  if (!name) return 'Nama target wajib diisi.'
+  if (!Number.isSafeInteger(target) || target <= 0) return 'Harga harus bilangan bulat lebih dari 0.'
+  if (deadline && deadline < now) return 'Tenggat tidak boleh di masa lalu.'
+  return null
 }
 
 // How much of an expense the chosen pocket cannot pay by itself.

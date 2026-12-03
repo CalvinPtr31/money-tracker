@@ -1,11 +1,11 @@
 import { useState } from 'react'
+import DialogForm from '../../components/DialogForm.jsx'
 import Field from '../../components/Field.jsx'
+import FormModal from '../../components/FormModal.jsx'
 import Menu from '../../components/Menu.jsx'
 import PocketOptions from '../../components/PocketOptions.jsx'
 import { MAIN_NAME, validateAmount } from '../../lib/pockets.js'
 import { formatDate, formatRupiah, today, validatePastDate } from '../../lib/transactions.js'
-import DialogForm from './DialogForm.jsx'
-import FormModal from './FormModal.jsx'
 
 const AmountField = ({ label, min = 1 }) => (
   <Field label={label}>

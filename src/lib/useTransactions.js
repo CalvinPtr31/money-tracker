@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { summarizePockets } from './pockets.js'
+import { summarizePockets, walletWithout } from './pockets.js'
 import { supabase } from './supabase.js'
+import { today } from './transactions.js'
 
 const PAGE = 1000
 
@@ -72,6 +73,27 @@ export function useTransactions() {
       }),
     )
 
+  const update = (id, t, cover) =>
+    write(
+      supabase.rpc('update_transaction', {
+        p_id: id,
+        p_type: t.type,
+        p_amount: t.amount,
+        p_category: t.category,
+        p_date: t.date,
+        p_note: t.note,
+        p_pocket: t.pocket_id,
+        p_cover_from: cover.from,
+        p_cover_amount: cover.amount,
+      }),
+    )
+
+  // What the edit form needs: the wallet without this transaction, and its current cover.
+  const editContext = (id) => ({
+    wallet: walletWithout(id, data.transactions, data.anchor, data.pockets, data.moves),
+    cover: data.moves.find((m) => m.transaction_id === id),
+  })
+
   async function remove(id) {
     const failure = await write(supabase.from('transactions').delete().eq('id', id))
     if (failure) setError(failure)
@@ -91,6 +113,12 @@ export function useTransactions() {
   const refillPocket = (id, leftover, amount) =>
     write(supabase.rpc('refill_pocket', { p_pocket: id, p_leftover: leftover, p_amount: amount }))
 
+  const createTarget = ({ name, target, deadline }) =>
+    write(supabase.from('pockets').insert({ name, target, deadline, date: today() }))
+
+  const completeTarget = (id) =>
+    write(supabase.from('pockets').update({ archived: true, completed_at: new Date().toISOString() }).eq('id', id))
+
   const archivePocket = (id) => write(supabase.from('pockets').update({ archived: true }).eq('id', id))
 
   return {
@@ -99,10 +127,16 @@ export function useTransactions() {
     wallet: data && summarizePockets(data.transactions, data.anchor, data.pockets, data.moves),
     // Includes archived pockets, so old transactions keep their pocket name.
     pocketNames: new Map(data?.pockets.map((p) => [p.id, p.name])),
+    moves: data?.moves ?? [],
+    completedTargets: data?.pockets.filter((p) => p.completed_at) ?? [],
+    createTarget,
+    completeTarget,
     error,
     setError,
     load,
     add,
+    update,
+    editContext,
     remove,
     setBalance,
     createPocket,

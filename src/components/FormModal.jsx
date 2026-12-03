@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import Alert from '../../components/Alert.jsx'
-import Button from '../../components/Button.jsx'
-import Card from '../../components/Card.jsx'
-import Modal from '../../components/Modal.jsx'
+import Alert from './Alert.jsx'
+import Button from './Button.jsx'
+import Card from './Card.jsx'
+import Modal from './Modal.jsx'
 
 // A form in a modal. action(formData) returns an error message, or nothing on success.
 function FormModal({ title, submitLabel, action, onClose, children }) {

@@ -6,8 +6,9 @@ import Icon from './Icon.jsx'
 import LogoutButton from './LogoutButton.jsx'
 
 const MENU = [
-  { to: '/', icon: 'dashboard', label: 'Ringkasan' },
-  { to: '/transaksi', icon: 'transactions', label: 'Transaksi' },
+  { to: '/', icon: 'dashboard', label: 'Home' },
+  { to: '/transaksi', icon: 'transactions', label: 'Transaction' },
+  { to: '/target', icon: 'target', label: 'Target' },
 ]
 
 function AppLayout({ user }) {

@@ -93,13 +93,8 @@ label {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
 }
 
 .narrow {
@@ -262,6 +257,13 @@ input[type='file'] {
   width: 100%;
 }
 
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .card p {
   margin: 0;
   overflow-wrap: anywhere;
@@ -362,6 +364,67 @@ button.dots:hover {
   background: var(--raised);
 }
 
+.targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.target {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.target p {
+  margin: 0;
+}
+
+.target progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--accent);
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.history small {
+  display: block;
+}
+
+.celebrate .party {
+  font-size: 3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate .party {
+    animation: party 0.8s ease-in-out 3 alternate;
+  }
+}
+
+@keyframes party {
+  to {
+    transform: translateY(-0.6rem) scale(1.15);
+  }
+}
+
 .page-head {
   display: flex;
   flex-wrap: wrap;
@@ -410,6 +473,124 @@ button.dots:hover {
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
   background: var(--raised);
+}
+
+.linechart {
+  --tone: var(--income);
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem 0 1.75rem;
+}
+
+.linechart.expense {
+  --tone: var(--expense);
+}
+
+.linechart .scale,
+.linechart .plot {
+  position: relative;
+  height: 12rem;
+}
+
+.linechart .scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.linechart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.linechart line,
+.linechart polyline {
+  vector-effect: non-scaling-stroke;
+}
+
+.linechart line {
+  stroke: var(--border);
+}
+
+.linechart line.zero {
+  stroke: var(--muted);
+}
+
+.linechart polyline {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.linechart polygon {
+  fill: var(--tone);
+  opacity: 0.12;
+}
+
+.linechart .dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  transform: translate(-50%, -50%);
+}
+
+.linechart .dot.active {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+.linechart .hits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+button.hit {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+button.hit[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--text);
+}
+
+button.hit span {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+}
+
+/* 31 columns are too narrow for every label: show day 1, 5, 10 and so on. */
+.linechart.dense button.hit span {
+  visibility: hidden;
+}
+
+.linechart.dense button.hit:first-child span,
+.linechart.dense button.hit:nth-child(5n) span {
+  visibility: visible;
+}
+
+@media (max-width: 40rem) {
+  button.hit {
+    font-size: 0.6rem;
+  }
 }
 
 .trend {
@@ -506,53 +687,6 @@ button.tab[aria-pressed='true'] {
 
 .readout strong {
   color: var(--text);
-}
-
-.bars {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.35rem;
-}
-
-button.column {
-  display: grid;
-  gap: 0.4rem;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-button.column[aria-pressed='true'] {
-  color: var(--text);
-}
-
-.track {
-  display: flex;
-  align-items: flex-end;
-  height: 10rem;
-}
-
-.fill {
-  width: 100%;
-  min-height: 4px;
-  border-radius: 8px;
-  background: #333338;
-}
-
-[aria-pressed='true'] .fill {
-  background: linear-gradient(#d4561c, #f9ab45 60%, #9db4ee);
-}
-
-.fill.negative {
-  background: #5c2b2e;
-}
-
-[aria-pressed='true'] .fill.negative {
-  background: var(--expense);
 }
 
 .list {
@@ -687,14 +821,6 @@ dialog .card {
     grid-column: 1 / -1;
   }
 
-  .bars {
-    gap: 0.15rem;
-  }
-
-  button.column {
-    font-size: 0.65rem;
-  }
-
   .app .desktop-only {
     display: none;
   }
@@ -786,10 +912,6 @@ dialog .card {
 
   .app .pockets strong {
     font-size: 1.05rem;
-  }
-
-  .app .bars > :nth-child(-n + 6) {
-    display: none;
   }
 
   .app .filters:not(.open) {

@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "money-monitor",
+      "name": "kantongku",
       "dependencies": {
         "@supabase/supabase-js": "^2.120.0",
         "react": "^19.3.1",

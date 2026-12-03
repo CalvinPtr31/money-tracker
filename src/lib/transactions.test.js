@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { currentBalance, expenseByCategory, filterTransactions, monthlySeries, percentChange, summarize, today, validate, validateBalance } from './transactions.js'
+import { axisTicks, currentBalance, dailySeries, expenseByCategory, filterTransactions, monthlySeries, paginate, percentChange, summarize, today, validate, validateBalance, yearlySeries } from './transactions.js'
 
 test('currentBalance', () => {
   const anchor = { amount: 500000, date: '2026-12-15', created_at: '2026-12-15T05:00:00+00:00' }
@@ -79,6 +79,33 @@ test('monthlySeries crosses a year boundary and fills empty months', () => {
   assert.deepEqual(series.map((m) => m.month), ['2026-11', '2026-12', '2027-01'])
   assert.deepEqual(series[1], { month: '2026-12', income: 100, expense: 15, net: 85 })
   assert.deepEqual(series[2], { month: '2027-01', income: 0, expense: 0, net: 0 })
+})
+
+test('yearlySeries fills gap years and includes the current year', () => {
+  const series = yearlySeries([{ type: 'income', amount: 100, date: '2024-05-01' }], '2026')
+  assert.deepEqual(series.map((y) => y.year), ['2024', '2025', '2026'])
+  assert.deepEqual(series[0], { year: '2024', income: 100, expense: 0, net: 100 })
+  assert.deepEqual(yearlySeries([], '2026'), [{ year: '2026', income: 0, expense: 0, net: 0 }])
+})
+
+test('dailySeries covers every day, leap year included', () => {
+  assert.equal(dailySeries([], '2028-02').length, 29)
+  const series = dailySeries(rows, '2026-12')
+  assert.equal(series.length, 31)
+  assert.deepEqual(series[1], { day: '2026-12-02', income: 100, expense: 5, net: 95 })
+})
+
+test('axisTicks covers zero, negatives and an empty range', () => {
+  assert.deepEqual(axisTicks([0, 1200000]), [0, 500000, 1000000, 1500000])
+  assert.deepEqual(axisTicks([-100, 200]), [-100, 0, 100, 200])
+  assert.deepEqual(axisTicks([-300]), [-300, -200, -100, 0])
+  assert.deepEqual(axisTicks([0, 0]), [0, 1, 2, 3])
+})
+
+test('paginate slices and clamps the page', () => {
+  assert.deepEqual(paginate([1, 2, 3], 2, 2), { items: [3], page: 2, pages: 2 })
+  assert.deepEqual(paginate([1, 2], 2, 2), { items: [1, 2], page: 1, pages: 1 })
+  assert.deepEqual(paginate([], 0, 2), { items: [], page: 1, pages: 1 })
 })
 
 test('percentChange', () => {
