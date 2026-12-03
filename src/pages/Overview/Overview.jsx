@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router'
 import AddTransaction from '../../components/AddTransaction.jsx'
 import TransactionList from '../../components/TransactionList.jsx'
+import { isHidden, setHidden } from '../../lib/privacy.js'
 import {
   expenseByCategory,
   filterTransactions,
@@ -28,6 +30,12 @@ function Change({ value, goodWhenUp }) {
 function Overview() {
   const { transactions, anchor, wallet, pocketNames, add, setBalance, createPocket, setPocketDate, movePocket, refillPocket, archivePocket, setError } =
     useOutletContext()
+  // State here so every amount on the page re-renders when the eye is clicked.
+  const [hidden, setHide] = useState(isHidden)
+  const toggleHidden = () => {
+    setHidden(!hidden)
+    setHide(!hidden)
+  }
   const month = today().slice(0, 7)
   const series = monthlySeries(transactions, month, 12)
   const [previous, current] = series.slice(-2)
@@ -38,7 +46,7 @@ function Overview() {
         <h1>Ringkasan</h1>
         <AddTransaction wallet={wallet} onAdd={add} />
       </div>
-      <Balance total={wallet.total} anchorDate={anchor?.date} onSave={setBalance} />
+      <Balance total={wallet.total} anchorDate={anchor?.date} onSave={setBalance} hidden={hidden} onToggleHidden={toggleHidden} />
       <Pockets
         wallet={wallet}
         onCreate={createPocket}

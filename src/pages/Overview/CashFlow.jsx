@@ -75,23 +75,27 @@ function CashFlow({ transactions }) {
     <section className="panel">
       <div className="page-head">
         <h2>Arus kas</h2>
-        <div className="tabs">
-          {MODES.map(({ key, label }) => (
-            <Button key={key} variant="tab" aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</Button>
-          ))}
-          {mode === 'day' && (
-            // An emptied month input is ignored, so the chart always has a month.
-            <input type="month" aria-label="Bulan" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          )}
-          {mode === 'month' && (
-            <select aria-label="Tahun" value={year} onChange={(e) => setYear(e.target.value)}>
-              {years.map((y) => <option key={y.year}>{y.year}</option>)}
+        <div className="chart-controls">
+          <div className="tabs modes">
+            {MODES.map(({ key, label }) => (
+              <Button key={key} variant="tab" aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</Button>
+            ))}
+          </div>
+          <div className="chart-filters">
+            {mode === 'day' && (
+              // An emptied month input is ignored, so the chart always has a month.
+              <input type="month" aria-label="Bulan" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+            )}
+            {mode === 'month' && (
+              <select aria-label="Tahun" value={year} onChange={(e) => setYear(e.target.value)}>
+                {years.map((y) => <option key={y.year}>{y.year}</option>)}
+              </select>
+            )}
+            <select aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Semua kategori</option>
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
-          )}
-          <select aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Semua kategori</option>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          </div>
         </div>
       </div>
       <div className="tabs">

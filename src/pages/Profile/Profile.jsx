@@ -4,6 +4,7 @@ import LogoutButton from '../../components/LogoutButton.jsx'
 import { AVATAR_TYPES, displayName, validateAvatar, validatePasswordChange } from '../../lib/profile.js'
 import { supabase } from '../../lib/supabase.js'
 import ProfileForm from './ProfileForm.jsx'
+import ProfileSettings from './ProfileSettings.jsx'
 
 const check = ({ data, error }) => {
   if (error) throw error
@@ -92,7 +93,7 @@ function Profile({ user }) {
           </Field>
         </ProfileForm>
       </div>
-      <p className="muted">Kantongku v{__APP_VERSION__}</p>
+      <ProfileSettings />
     </>
   )
 }

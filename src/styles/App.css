@@ -593,6 +593,142 @@ button.hit span {
   }
 }
 
+.chart-controls,
+.chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chart-filters > * {
+  min-width: 0;
+}
+
+@media (max-width: 40rem) {
+  .chart-controls {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .tabs.modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+
+  .chart-filters {
+    gap: 0.5rem;
+  }
+
+  .chart-filters > * {
+    flex: 1 1 0;
+    width: 0;
+  }
+
+  .chart-filters > :last-child {
+    flex-grow: 1.6;
+  }
+
+  /* The month name needs a full row. */
+  .chart-filters > input {
+    flex-basis: 100%;
+  }
+}
+
+.settings {
+  display: grid;
+  gap: 1rem;
+}
+
+.app .profile-settings {
+  display: none;
+}
+
+/* Same breakpoint as the mobile menu. */
+@media (max-width: 800px) {
+  .app .profile-settings {
+    display: grid;
+  }
+}
+
+.export p {
+  margin: 0;
+}
+
+/* Wider than the mobile menu breakpoint: text left, button only as wide as its label. */
+@media (min-width: 801px) {
+  .panel.export {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+.panel.about {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.about p {
+  margin: 0;
+}
+
+.report {
+  display: none;
+}
+
+@media print {
+  :root:has(.report),
+  :root:has(.report) body {
+    color-scheme: light;
+    background: #fff;
+    color: #000;
+  }
+
+  .app:has(.report) aside,
+  .app:has(.report) .topbar,
+  .app:has(.report) main > :not(.settings),
+  .settings > :not(.report) {
+    display: none;
+  }
+
+  .app:has(.report),
+  .app:has(.report) main,
+  .app .profile-settings,
+  .settings {
+    display: block;
+    padding: 0;
+  }
+
+  .report {
+    display: block;
+    font-size: 10pt;
+  }
+
+  .report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .report th,
+  .report td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #ccc;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .report tr > :last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .report tr {
+    break-inside: avoid;
+  }
+}
+
 .trend {
   margin: 0;
 }
@@ -757,6 +893,13 @@ dialog .card {
   border: 0;
   background: none;
   text-align: left;
+}
+
+button.eye {
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
 }
 
 .balance .figure {

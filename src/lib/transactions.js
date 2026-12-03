@@ -1,3 +1,5 @@
+import { isHidden } from './privacy.js'
+
 export const CATEGORIES = ['Makan', 'Transport', 'Belanja', 'Tagihan', 'Gaji', 'Lainnya']
 
 const rupiah = new Intl.NumberFormat('id-ID', {
@@ -6,7 +8,9 @@ const rupiah = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 })
 
-export const formatRupiah = (amount) => rupiah.format(amount)
+export const formatRupiahFull = (amount) => rupiah.format(amount)
+
+export const formatRupiah = (amount) => (isHidden() ? 'Rp ••••' : formatRupiahFull(amount))
 
 export const formatDate = (date) =>
   new Date(`${date}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -123,7 +127,7 @@ export function axisTicks(values) {
 
 const compact = new Intl.NumberFormat('id-ID', { notation: 'compact' })
 
-export const formatCompact = (amount) => compact.format(amount)
+export const formatCompact = (amount) => (isHidden() ? '••' : compact.format(amount))
 
 // page starts at 1 and is clamped, so deleting the last row of the last page steps back.
 export function paginate(items, page, size) {
