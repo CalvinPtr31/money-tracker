@@ -568,7 +568,7 @@ button.hit {
 }
 
 button.hit[aria-pressed='true'] {
-  background: rgb(255 255 255 / 0.05);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
 }
 
@@ -604,44 +604,30 @@ button.hit span {
   min-width: 0;
 }
 
-@media (max-width: 40rem) {
-  .chart-controls {
-    display: grid;
-    gap: 0.75rem;
+/* Same breakpoint as .desktop-only and .mobile-only. */
+@media (max-width: 800px) {
+  .chart-controls,
+  .chart-filters {
     width: 100%;
   }
 
-  .tabs.modes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
+  .app .tabs.modes {
+    display: none;
   }
 
   .chart-filters {
-    gap: 0.5rem;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
   }
 
-  .chart-filters > * {
-    flex: 1 1 0;
-    width: 0;
-  }
-
-  .chart-filters > :last-child {
-    flex-grow: 1.6;
-  }
-
-  /* The month name needs a full row. */
-  .chart-filters > input {
-    flex-basis: 100%;
+  .app .chart-filters select.mobile-only {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.6rem 0.3rem;
   }
 }
 
-.settings {
-  display: grid;
-  gap: 1rem;
-}
-
-.app .profile-settings,
 .app .edit-profile {
   display: none;
 }
@@ -672,22 +658,47 @@ button.hit span {
   .app .edit-profile {
     display: block;
   }
-
-  .app .profile-settings {
-    display: grid;
-  }
 }
 
-.export p {
-  margin: 0;
+.menu-link {
+  display: block;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Wider than the mobile menu breakpoint: text left, button only as wide as its label. */
-@media (min-width: 801px) {
-  .panel.export {
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
+a.menu-link.expense {
+  color: var(--expense);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.switch input,
+.choice input {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice small {
+  display: block;
 }
 
 .panel.about {
@@ -713,15 +724,12 @@ button.hit span {
 
   .app:has(.report) aside,
   .app:has(.report) .topbar,
-  .app:has(.report) main > :not(.settings),
-  .settings > :not(.report) {
+  .app:has(.report) main > :not(.report) {
     display: none;
   }
 
   .app:has(.report),
-  .app:has(.report) main,
-  .app .profile-settings,
-  .settings {
+  .app:has(.report) main {
     display: block;
     padding: 0;
   }

@@ -2,7 +2,7 @@
 
 # Kantongku
 
-Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.5.
+Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.6.
 
 ## Fitur
 
@@ -16,7 +16,9 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 - **Profil:** ganti foto, username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat tombol Ubah profil.
 - **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
 
-Kategori transaksi saat ini tetap: Makan, Transport, Belanja, Tagihan, Gaji, dan Lainnya.
+- **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
+- **Tema** gelap atau terang, dan halaman **Bantuan**.
+- **Hapus data atau akun**, dengan password dan konfirmasi.
 
 ## Teknologi
 
@@ -62,6 +64,8 @@ Di Supabase, buka **SQL Editor**, lalu jalankan isi file berikut satu per satu s
 | 5 | `supabase/edit_transaction.sql` | Ubah transaksi |
 | 6 | `supabase/targets.sql` | Target tabungan |
 | 7 | `supabase/avatars.sql` | Penyimpanan foto profil |
+| 8 | `supabase/categories.sql` | Kategori buatan sendiri |
+| 9 | `supabase/delete_account.sql` | Hapus data atau akun |
 
 Bucket foto profil bersifat publik: siapa pun yang punya URL foto bisa melihatnya.
 

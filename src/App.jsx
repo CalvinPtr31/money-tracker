@@ -5,10 +5,12 @@ import Loading from './components/Loading.jsx'
 import TransactionsGate from './components/TransactionsGate.jsx'
 import { supabase } from './lib/supabase.js'
 import Auth from './pages/Auth/Auth.jsx'
+import Categories from './pages/Profile/Categories.jsx'
+import DeleteData from './pages/Profile/DeleteData.jsx'
 import EditProfile from './pages/Profile/EditProfile.jsx'
+import Help from './pages/Profile/Help.jsx'
 import Overview from './pages/Overview/Overview.jsx'
 import Profile from './pages/Profile/Profile.jsx'
-import Settings from './pages/Settings/Settings.jsx'
 import Targets from './pages/Targets/Targets.jsx'
 import Transactions from './pages/Transactions/Transactions.jsx'
 import './styles/App.css'
@@ -33,10 +35,12 @@ function App() {
             <Route index element={<Overview />} />
             <Route path="transaksi" element={<Transactions />} />
             <Route path="target" element={<Targets />} />
-            <Route path="pengaturan" element={<Settings />} />
+            <Route path="profil/kategori" element={<Categories />} />
           </Route>
           <Route path="profil" element={<Profile user={session.user} />} />
           <Route path="profil/ubah" element={<EditProfile user={session.user} />} />
+          <Route path="profil/bantuan" element={<Help />} />
+          <Route path="profil/hapus" element={<DeleteData user={session.user} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

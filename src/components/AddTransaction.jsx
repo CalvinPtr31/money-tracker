@@ -4,7 +4,7 @@ import Icon from './Icon.jsx'
 import Modal from './Modal.jsx'
 import TransactionForm from './TransactionForm.jsx'
 
-function AddTransaction({ wallet, onAdd }) {
+function AddTransaction({ wallet, categories, onAdd }) {
   const [open, setOpen] = useState(false)
 
   async function add(transaction, cover) {
@@ -20,7 +20,7 @@ function AddTransaction({ wallet, onAdd }) {
       </Button>
       {open && (
         <Modal label="Tambah transaksi" onClose={() => setOpen(false)}>
-          <TransactionForm wallet={wallet} onSubmit={add} />
+          <TransactionForm wallet={wallet} categories={categories} onSubmit={add} />
           <Button variant="link" onClick={() => setOpen(false)}>Batal</Button>
         </Modal>
       )}

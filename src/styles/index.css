@@ -14,6 +14,18 @@
   background: var(--bg);
 }
 
+:root[data-theme='light'] {
+  --bg: #f4f4f5;
+  --panel: #ffffff;
+  --raised: #ececee;
+  --border: #d9d9de;
+  --text: #18181b;
+  --muted: #5b5b64;
+  --income: #15803d;
+  --expense: #c81e1e;
+  color-scheme: light;
+}
+
 body {
   margin: 0;
 }

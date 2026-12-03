@@ -28,7 +28,7 @@ function Change({ value, goodWhenUp }) {
 }
 
 function Overview() {
-  const { transactions, anchor, wallet, pocketNames, add, setBalance, createPocket, setPocketDate, movePocket, refillPocket, archivePocket, setError } =
+  const { transactions, categories, anchor, wallet, pocketNames, add, setBalance, createPocket, setPocketDate, movePocket, refillPocket, archivePocket, setError } =
     useOutletContext()
   // State here so every amount on the page re-renders when the eye is clicked.
   const [hidden, setHide] = useState(isHidden)
@@ -44,7 +44,7 @@ function Overview() {
     <>
       <div className="page-head">
         <h1>Ringkasan</h1>
-        <AddTransaction wallet={wallet} onAdd={add} />
+        <AddTransaction wallet={wallet} categories={categories} onAdd={add} />
       </div>
       <Balance total={wallet.total} anchorDate={anchor?.date} onSave={setBalance} hidden={hidden} onToggleHidden={toggleHidden} />
       <Pockets
@@ -74,7 +74,7 @@ function Overview() {
           <SpendingBreakdown categories={expenseByCategory(filterTransactions(transactions, { month }))} />
         </section>
       </div>
-      <CashFlow transactions={transactions} />
+      <CashFlow transactions={transactions} categories={categories} />
       <section className="panel">
         <div className="page-head">
           <h2>Transaksi terakhir</h2>

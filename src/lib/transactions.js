@@ -42,11 +42,18 @@ export const today = (now = new Date()) =>
     .map((part) => String(part).padStart(2, '0'))
     .join('-')
 
-export function validate({ type, amount, category, date }) {
+export function validate({ type, amount, category, date }, categories = CATEGORIES) {
   if (type !== 'income' && type !== 'expense') return 'Jenis tidak valid.'
   if (!Number.isSafeInteger(amount) || amount <= 0) return 'Jumlah harus bilangan bulat lebih dari 0.'
-  if (!CATEGORIES.includes(category)) return 'Kategori tidak valid.'
+  if (!categories.includes(category)) return 'Kategori tidak valid.'
   if (!date) return 'Tanggal wajib diisi.'
+  return null
+}
+
+export function validateCategory(name, existing) {
+  if (!name) return 'Nama kategori wajib diisi.'
+  if (name.length > 30) return 'Nama kategori maksimal 30 karakter.'
+  if (existing.some((c) => c.toLowerCase() === name.toLowerCase())) return 'Kategori itu sudah ada.'
   return null
 }
 
@@ -128,6 +135,17 @@ export function axisTicks(values) {
 const compact = new Intl.NumberFormat('id-ID', { notation: 'compact' })
 
 export const formatCompact = (amount) => (isHidden() ? '••' : compact.format(amount))
+
+// Month keys from the oldest transaction (or this year's January) to the newest, newest first.
+// `include` keeps an already chosen month in the list.
+export function monthOptions(transactions, currentMonth, include = currentMonth) {
+  const keys = [`${currentMonth.slice(0, 4)}-01`, currentMonth, include, ...transactions.map((t) => t.date.slice(0, 7))]
+  keys.sort()
+  const [firstYear, firstMonth] = keys[0].split('-').map(Number)
+  const [lastYear, lastMonth] = keys.at(-1).split('-').map(Number)
+  const count = (lastYear - firstYear) * 12 + lastMonth - firstMonth + 1
+  return Array.from({ length: count }, (_, i) => monthKey(new Date(lastYear, lastMonth - 1 - i, 1)))
+}
 
 // page starts at 1 and is clamped, so deleting the last row of the last page steps back.
 export function paginate(items, page, size) {

@@ -2,13 +2,13 @@ import { MAIN_NAME } from '../../lib/pockets.js'
 import { formatDate, formatRupiahFull, summarize, today } from '../../lib/transactions.js'
 
 // Only visible on paper: the browser's print dialog turns it into the PDF.
-function Report({ transactions, pocketNames }) {
+function Report({ transactions, pocketNames, filterLabel }) {
   const { income, expense, balance } = summarize(transactions)
 
   return (
     <article className="report">
       <h1>Kantongku: laporan transaksi</h1>
-      <p>Dibuat {formatDate(today())}</p>
+      <p>Dibuat {formatDate(today())} · {filterLabel}</p>
       <p>
         Pemasukan {formatRupiahFull(income)} · Pengeluaran {formatRupiahFull(expense)} · Selisih {formatRupiahFull(balance)}
       </p>

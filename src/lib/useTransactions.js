@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { summarizePockets, walletWithout } from './pockets.js'
 import { supabase } from './supabase.js'
-import { today } from './transactions.js'
+import { CATEGORIES, today } from './transactions.js'
 
 const PAGE = 1000
 
@@ -18,14 +18,21 @@ async function fetchAll(table, ...order) {
   }
 }
 
+// An app deployed before categories.sql has run must keep working, just without custom categories.
+async function fetchCategories() {
+  const result = await fetchAll('categories', 'created_at')
+  return ['PGRST205', '42P01'].includes(result.error?.code) ? { rows: [] } : result
+}
+
 async function fetchData() {
-  const [transactions, anchors, pockets, moves] = await Promise.all([
+  const [transactions, anchors, pockets, moves, categories] = await Promise.all([
     fetchAll('transactions', 'date', 'created_at'),
     supabase.from('balance_anchors').select('*').order('created_at', { ascending: false }).limit(1),
     fetchAll('pockets', 'created_at'),
     fetchAll('pocket_moves', 'created_at'),
+    fetchCategories(),
   ])
-  const error = transactions.error ?? anchors.error ?? pockets.error ?? moves.error
+  const error = transactions.error ?? anchors.error ?? pockets.error ?? moves.error ?? categories.error
   if (error) return { error }
   return {
     data: {
@@ -33,6 +40,7 @@ async function fetchData() {
       anchor: anchors.data[0] ?? null,
       pockets: pockets.rows.toReversed(),
       moves: moves.rows,
+      categories: categories.rows.toReversed(),
     },
   }
 }
@@ -119,6 +127,12 @@ export function useTransactions() {
   const completeTarget = (id) =>
     write(supabase.from('pockets').update({ archived: true, completed_at: new Date().toISOString() }).eq('id', id))
 
+  const createCategory = (name) => write(supabase.from('categories').insert({ name }))
+
+  const renameCategory = (id, name) => write(supabase.rpc('rename_category', { p_id: id, p_name: name }))
+
+  const deleteCategory = (id) => write(supabase.rpc('delete_category', { p_id: id }))
+
   const archivePocket = (id) => write(supabase.from('pockets').update({ archived: true }).eq('id', id))
 
   return {
@@ -128,6 +142,11 @@ export function useTransactions() {
     // Includes archived pockets, so old transactions keep their pocket name.
     pocketNames: new Map(data?.pockets.map((p) => [p.id, p.name])),
     moves: data?.moves ?? [],
+    categories: [...CATEGORIES, ...(data?.categories.map((c) => c.name) ?? [])],
+    customCategories: data?.categories ?? [],
+    createCategory,
+    renameCategory,
+    deleteCategory,
     completedTargets: data?.pockets.filter((p) => p.completed_at) ?? [],
     createTarget,
     completeTarget,

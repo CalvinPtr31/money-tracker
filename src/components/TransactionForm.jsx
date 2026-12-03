@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { shortfall, validateAmount } from '../lib/pockets.js'
-import { CATEGORIES, formatDate, formatRupiah, today, validate } from '../lib/transactions.js'
+import { formatDate, formatRupiah, today, validate } from '../lib/transactions.js'
 import Alert from './Alert.jsx'
 import Button from './Button.jsx'
 import Card from './Card.jsx'
@@ -8,7 +8,7 @@ import Field from './Field.jsx'
 import PocketOptions from './PocketOptions.jsx'
 
 // With `initial` the form edits that transaction; `wallet` must then exclude it.
-function TransactionForm({ wallet, onSubmit, initial, initialCover, pocketNames }) {
+function TransactionForm({ wallet, categories, onSubmit, initial, initialCover, pocketNames }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [type, setType] = useState(initial?.type ?? 'expense')
@@ -44,7 +44,7 @@ function TransactionForm({ wallet, onSubmit, initial, initialCover, pocketNames 
     }
     // The main pocket may go negative; another pocket must be able to pay the whole shortfall.
     const source = wallet.pockets.find((p) => p.id === coverId)
-    const invalid = validate(transaction) ?? (missing && source ? validateAmount(missing, source.balance) : null)
+    const invalid = validate(transaction, categories) ?? (missing && source ? validateAmount(missing, source.balance) : null)
     if (invalid) return setError(invalid)
     setBusy(true)
     const failure = await onSubmit(transaction, { from: coverId || null, amount: missing })
@@ -90,7 +90,7 @@ function TransactionForm({ wallet, onSubmit, initial, initialCover, pocketNames 
       )}
       <Field label="Kategori">
         <select name="category" defaultValue={initial?.category}>
-          {CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+          {categories.map((category) => <option key={category}>{category}</option>)}
         </select>
       </Field>
       <Field label="Tanggal">

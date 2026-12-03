@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import Button from '../../components/Button.jsx'
 import {
-  CATEGORIES,
   dailySeries,
   filterTransactions,
   formatDate,
   formatMonth,
   formatRupiah,
   monthlySeries,
+  monthOptions,
   summarize,
   today,
   yearlySeries,
@@ -25,7 +25,7 @@ const MODES = [
   { key: 'year', label: 'Tahunan' },
 ]
 
-function CashFlow({ transactions }) {
+function CashFlow({ transactions, categories }) {
   const now = today()
   const currentMonth = now.slice(0, 7)
   const currentYear = currentMonth.slice(0, 4)
@@ -71,6 +71,14 @@ function CashFlow({ transactions }) {
     series.find((s) => s.key === view.current) ??
     series.at(-1)
 
+  // Narrow and wide screens differ only in the label of the "all" option.
+  const categorySelect = (allLabel, className) => (
+    <select className={className} aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
+      <option value="">{allLabel}</option>
+      {categories.map((c) => <option key={c}>{c}</option>)}
+    </select>
+  )
+
   return (
     <section className="panel">
       <div className="page-head">
@@ -82,19 +90,27 @@ function CashFlow({ transactions }) {
             ))}
           </div>
           <div className="chart-filters">
+            <select className="mobile-only" aria-label="Periode" value={mode} onChange={(e) => setMode(e.target.value)}>
+              {MODES.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+            </select>
             {mode === 'day' && (
               // An emptied month input is ignored, so the chart always has a month.
-              <input type="month" aria-label="Bulan" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+              <>
+                <input className="desktop-only" type="month" aria-label="Bulan" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+                <select className="mobile-only" aria-label="Bulan" value={month} onChange={(e) => setMonth(e.target.value)}>
+                  {monthOptions(transactions, currentMonth, month).map((m) => (
+                    <option key={m} value={m}>{formatMonth(m, { month: 'short', year: 'numeric' })}</option>
+                  ))}
+                </select>
+              </>
             )}
             {mode === 'month' && (
               <select aria-label="Tahun" value={year} onChange={(e) => setYear(e.target.value)}>
                 {years.map((y) => <option key={y.year}>{y.year}</option>)}
               </select>
             )}
-            <select aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Semua kategori</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            {categorySelect('Semua kategori', 'desktop-only')}
+            {categorySelect('Semua', 'mobile-only')}
           </div>
         </div>
       </div>

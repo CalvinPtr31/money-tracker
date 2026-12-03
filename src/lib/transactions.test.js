@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { axisTicks, currentBalance, dailySeries, expenseByCategory, filterTransactions, monthlySeries, paginate, percentChange, summarize, today, validate, validateBalance, yearlySeries } from './transactions.js'
+import { axisTicks, currentBalance, dailySeries, expenseByCategory, filterTransactions, monthOptions, monthlySeries, paginate, percentChange, summarize, today, validate, validateBalance, validateCategory, yearlySeries } from './transactions.js'
 
 test('currentBalance', () => {
   const anchor = { amount: 500000, date: '2026-12-15', created_at: '2026-12-15T05:00:00+00:00' }
@@ -106,6 +106,18 @@ test('paginate slices and clamps the page', () => {
   assert.deepEqual(paginate([1, 2, 3], 2, 2), { items: [3], page: 2, pages: 2 })
   assert.deepEqual(paginate([1, 2], 2, 2), { items: [1, 2], page: 1, pages: 1 })
   assert.deepEqual(paginate([], 0, 2), { items: [], page: 1, pages: 1 })
+})
+
+test('monthOptions spans years, newest first, and keeps the chosen month', () => {
+  assert.deepEqual(monthOptions([{ date: '2025-11-02' }], '2026-02'), ['2026-02', '2026-01', '2025-12', '2025-11'])
+  assert.deepEqual(monthOptions([], '2026-02'), ['2026-02', '2026-01'])
+  assert.equal(monthOptions([], '2026-02', '2027-01')[0], '2027-01')
+})
+
+test('custom categories', () => {
+  assert.equal(validate({ ...valid, category: 'Kopi' }, ['Kopi']), null)
+  assert.equal(validateCategory('Kopi', ['Makan']), null)
+  for (const bad of ['', 'makan', 'x'.repeat(31)]) assert.ok(validateCategory(bad, ['Makan']))
 })
 
 test('percentChange', () => {
