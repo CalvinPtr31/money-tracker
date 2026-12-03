@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import AppLayout from './components/AppLayout.jsx'
+import Loading from './components/Loading.jsx'
+import TransactionsGate from './components/TransactionsGate.jsx'
+import { supabase } from './lib/supabase.js'
+import Auth from './pages/Auth/Auth.jsx'
+import Overview from './pages/Overview/Overview.jsx'
+import Profile from './pages/Profile/Profile.jsx'
+import Transactions from './pages/Transactions/Transactions.jsx'
+import './styles/App.css'
+
+function App() {
+  const [session, setSession] = useState(undefined)
+
+  useEffect(() => {
+    // Fires once with the stored session, then on every login and logout.
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (session === undefined) return <Loading />
+  if (!session) return <Auth />
+
+  return (
+    <BrowserRouter key={session.user.id}>
+      <Routes>
+        <Route element={<AppLayout user={session.user} />}>
+          <Route element={<TransactionsGate />}>
+            <Route index element={<Overview />} />
+            <Route path="transaksi" element={<Transactions />} />
+          </Route>
+          <Route path="profil" element={<Profile user={session.user} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+export default App

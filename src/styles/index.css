@@ -1,0 +1,19 @@
+:root {
+  --bg: #0f0f10;
+  --panel: #171718;
+  --raised: #222224;
+  --border: #2a2a2d;
+  --text: #f4f4f5;
+  --muted: #a6a6ad;
+  --accent: #f26b29;
+  --income: #4ade80;
+  --expense: #f87171;
+  font: 15px/1.5 Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+}
