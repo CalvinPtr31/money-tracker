@@ -2,7 +2,7 @@
 
 # Kantongku
 
-Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.7.
+Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.8.
 
 ## Fitur
 
