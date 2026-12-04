@@ -1,33 +1,44 @@
 import { useEffect, useState } from 'react'
 import Alert from '../../components/Alert.jsx'
-import FormModal from '../../components/FormModal.jsx'
-import { NewPinFields, PinInput } from '../../components/PinFields.jsx'
-import { biometricAvailable, checkPin, disableBiometric, enableBiometric, getLock, removeLock, setPin, validatePin } from '../../lib/lock.js'
+import Button from '../../components/Button.jsx'
+import Modal from '../../components/Modal.jsx'
+import { NewPinPad, PinPad } from '../../components/PinPad.jsx'
+import { biometricAvailable, checkPin, disableBiometric, enableBiometric, getLock, removeLock, setPin } from '../../lib/lock.js'
 
 function LockSettings({ user }) {
   const [lock, setLock] = useState(() => getLock(user.id))
   const [open, setOpen] = useState(false)
   const [canUseBiometric, setCanUseBiometric] = useState(false)
   const [error, setError] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [busy, setBusy] = useState(false)
   const refresh = () => setLock(getLock(user.id))
 
   useEffect(() => {
     biometricAvailable().then(setCanUseBiometric)
   }, [])
 
-  async function submit(data) {
-    const values = Object.fromEntries(data)
-    if (lock) {
-      const result = await checkPin(user.id, values.pin)
-      if (result === 'blocked') return 'Terlalu banyak percobaan. Muat ulang aplikasi, lalu pilih Lupa PIN.'
-      if (result !== 'ok') return 'PIN salah.'
-      removeLock(user.id)
-    } else {
-      const invalid = validatePin(values)
-      if (invalid) return invalid
-      await setPin(user.id, values.pin)
-    }
+  function show(value) {
+    setOpen(value)
+    setPinError('')
+  }
+
+  // Returns an error message, or nothing on success.
+  async function apply(pin) {
+    if (!lock) return setPin(user.id, pin)
+    const result = await checkPin(user.id, pin)
+    if (result === 'blocked') return 'Terlalu banyak percobaan. Muat ulang aplikasi, lalu pilih Lupa PIN.'
+    if (result !== 'ok') return 'PIN salah.'
+    removeLock(user.id)
+  }
+
+  async function submit(pin) {
+    setBusy(true)
+    const failure = await apply(pin)
+    setBusy(false)
+    if (failure) return setPinError(failure)
     refresh()
+    show(false)
   }
 
   async function toggleBiometric(event) {
@@ -45,7 +56,7 @@ function LockSettings({ user }) {
     <>
       <label className="menu-link switch">
         Kunci dengan PIN
-        <input type="checkbox" role="switch" checked={Boolean(lock)} onChange={() => setOpen(true)} />
+        <input type="checkbox" role="switch" checked={Boolean(lock)} onChange={() => show(true)} />
       </label>
       {lock && canUseBiometric && (
         <label className="menu-link switch">
@@ -55,14 +66,14 @@ function LockSettings({ user }) {
       )}
       {error && <Alert>{error}</Alert>}
       {open && (
-        <FormModal
-          title={lock ? 'Matikan kunci' : 'Buat PIN'}
-          submitLabel={lock ? 'Matikan' : 'Simpan PIN'}
-          action={submit}
-          onClose={() => setOpen(false)}
-        >
-          {lock ? <PinInput name="pin" label="PIN sekarang" /> : <NewPinFields />}
-        </FormModal>
+        <Modal label={lock ? 'Matikan kunci' : 'Buat PIN'} onClose={() => show(false)}>
+          <div className="card">
+            <h2>{lock ? 'Matikan kunci' : 'Buat PIN'}</h2>
+            {lock ? <PinPad label="PIN sekarang" onComplete={submit} disabled={busy} /> : <NewPinPad onComplete={submit} disabled={busy} />}
+            {pinError && <Alert>{pinError}</Alert>}
+          </div>
+          <Button variant="link" onClick={() => show(false)}>Batal</Button>
+        </Modal>
       )}
     </>
   )

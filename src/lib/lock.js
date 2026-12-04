@@ -2,6 +2,20 @@
 // it does not protect the stored Supabase session from someone who can read browser data.
 export const MAX_FAILS = 5
 export const LOCK_AFTER_MS = 60_000
+export const PIN_LENGTH = 6
+
+// Keypad input: returns what stays typed, and the finished PIN after the last digit.
+export function pressDigit(typed, digit) {
+  const next = typed + digit
+  return next.length < PIN_LENGTH ? { typed: next } : { typed: '', done: next }
+}
+
+// "Enter, then repeat". first is the PIN waiting to be repeated, '' on the first entry.
+export function newPinStep(first, pin) {
+  if (!first) return { first: pin }
+  const error = validatePin({ pin: first, repeat: pin })
+  return error ? { first: '', error } : { first: '', done: pin }
+}
 
 const key = (userId) => `lock:${userId}`
 

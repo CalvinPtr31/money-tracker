@@ -18,7 +18,7 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 
 - **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
 - **Animasi pembuka** singkat di HP, bisa dilewati dengan ketukan.
-- **Kunci aplikasi:** PIN 6 angka, opsional sidik jari atau wajah, per perangkat. Terkunci saat dibuka atau setelah 1 menit di latar belakang. Lupa PIN diganti dengan password akun; 5 kali salah akan logout. Kunci ini hanya menutup tampilan, bukan melindungi data browser.
+- **Kunci aplikasi:** PIN 6 angka, opsional sidik jari atau wajah, per perangkat. Terkunci saat dibuka atau setelah 1 menit di latar belakang. Biometrik diminta lebih dulu, lalu keypad PIN. Lupa PIN diganti dengan password akun; 5 kali salah akan logout. Kunci ini hanya menutup tampilan, bukan melindungi data browser.
 - **Tema** gelap atau terang, dan halaman **Bantuan**.
 - **Hapus data atau akun**, dengan password dan konfirmasi.
 
@@ -91,6 +91,8 @@ Bucket foto profil bersifat publik: siapa pun yang punya URL foto bisa melihatny
 | `bun run lint` | Memeriksa kode dengan oxlint |
 | `bun run build` | Build produksi ke `dist/` |
 | `bun run preview` | Melihat hasil build |
+
+GitHub Actions (`.github/workflows/ci.yml`) menjalankan lint, test, dan build di setiap push dan pull request. Setiap perubahan disertai test.
 
 ## Deploy ke Vercel
 

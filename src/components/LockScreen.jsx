@@ -1,17 +1,20 @@
-import { useState } from 'react'
-import { checkBiometric, checkPin, getLock, removeLock, setPin, validatePin } from '../lib/lock.js'
+import { useEffect, useRef, useState } from 'react'
+import { checkBiometric, checkPin, getLock, removeLock, setPin } from '../lib/lock.js'
 import { supabase } from '../lib/supabase.js'
 import Alert from './Alert.jsx'
 import Button from './Button.jsx'
 import Card from './Card.jsx'
 import Field from './Field.jsx'
 import Layout from './Layout.jsx'
-import { NewPinFields, PinInput } from './PinFields.jsx'
+import { NewPinPad, PinPad } from './PinPad.jsx'
 
 function LockScreen({ user, onUnlock }) {
   const [forgot, setForgot] = useState(false)
+  const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const asked = useRef(false)
+  const hasBiometric = Boolean(getLock(user.id)?.credentialId)
 
   // The lock is removed only after the session is gone, so a failed logout cannot open the app.
   async function logout() {
@@ -20,34 +23,7 @@ function LockScreen({ user, onUnlock }) {
     removeLock(user.id)
   }
 
-  async function unlock(data) {
-    const result = await checkPin(user.id, data.pin)
-    if (result === 'ok') return onUnlock()
-    if (result === 'blocked') return logout()
-    setMessage('PIN salah.')
-  }
-
-  async function resetPin(data) {
-    const invalid = validatePin(data)
-    if (invalid) return setMessage(invalid)
-    const { error } = await supabase.auth.signInWithPassword({ email: user.email, password: data.password })
-    if (error) return setMessage(error.code === 'invalid_credentials' ? 'Password salah.' : error.message)
-    await setPin(user.id, data.pin)
-    onUnlock()
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = Object.fromEntries(new FormData(form))
-    setBusy(true)
-    setMessage('')
-    await (forgot ? resetPin(data) : unlock(data))
-    form.reset()
-    setBusy(false)
-  }
-
-  async function useBiometric() {
+  async function unlockWithBiometric() {
     setMessage('')
     try {
       if (await checkBiometric(user.id)) onUnlock()
@@ -56,26 +32,59 @@ function LockScreen({ user, onUnlock }) {
     }
   }
 
+  // Biometric first. Browsers that require a tap reject this, and the keypad button remains.
+  useEffect(() => {
+    if (asked.current || !hasBiometric) return
+    asked.current = true
+    unlockWithBiometric()
+  })
+
+  async function run(task) {
+    setBusy(true)
+    setMessage('')
+    await task()
+    setBusy(false)
+  }
+
+  const unlock = (pin) => run(async () => {
+    const result = await checkPin(user.id, pin)
+    if (result === 'ok') return onUnlock()
+    if (result === 'blocked') return logout()
+    setMessage('PIN salah.')
+  })
+
+  const resetPin = (pin) => run(async () => {
+    if (!password) return setMessage('Isi password akun dulu, lalu masukkan PIN baru.')
+    const { error } = await supabase.auth.signInWithPassword({ email: user.email, password })
+    if (error) return setMessage(error.code === 'invalid_credentials' ? 'Password salah.' : error.message)
+    await setPin(user.id, pin)
+    onUnlock()
+  })
+
   function showForgot(value) {
     setForgot(value)
+    setPassword('')
     setMessage('')
   }
 
   return (
     <Layout>
-      <Card key={String(forgot)} title={forgot ? 'Ganti PIN' : 'Masukkan PIN'} onSubmit={handleSubmit}>
+      <Card title={forgot ? 'Ganti PIN' : 'Masukkan PIN'} onSubmit={(event) => event.preventDefault()}>
         {forgot ? (
           <>
             <Field label="Password akun">
-              <input name="password" type="password" autoComplete="current-password" required />
+              <input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
             </Field>
-            <NewPinFields />
+            <NewPinPad onComplete={resetPin} disabled={busy} />
           </>
         ) : (
-          <PinInput name="pin" label="PIN" />
+          <PinPad
+            label="PIN"
+            onComplete={unlock}
+            disabled={busy}
+            extra={hasBiometric && <Button aria-label="Buka dengan biometrik" onClick={unlockWithBiometric}>Biometrik</Button>}
+          />
         )}
-        <Button type="submit" disabled={busy}>{forgot ? 'Simpan PIN baru' : 'Buka'}</Button>
-        {!forgot && getLock(user.id)?.credentialId && <Button onClick={useBiometric}>Buka dengan biometrik</Button>}
         {message && <Alert>{message}</Alert>}
         <Button variant="link" onClick={() => showForgot(!forgot)}>{forgot ? 'Kembali' : 'Lupa PIN?'}</Button>
         {/* Also the way out for a forgotten password: the login page can email a reset link. */}

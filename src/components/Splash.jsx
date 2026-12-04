@@ -1,11 +1,9 @@
 import { useState } from 'react'
-
-const wanted = () =>
-  matchMedia('(max-width: 800px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches
+import { splashWanted } from '../lib/splash.js'
 
 // Opening animation on narrow screens. The app loads behind it; a tap skips it.
 function Splash() {
-  const [show, setShow] = useState(wanted)
+  const [show, setShow] = useState(() => splashWanted(matchMedia))
   if (!show) return null
 
   return (
