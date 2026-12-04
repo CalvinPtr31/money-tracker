@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import Avatar from '../../components/Avatar.jsx'
 import LogoutButton from '../../components/LogoutButton.jsx'
-import { displayName } from '../../lib/profile.js'
+import { avatarPosition, displayName } from '../../lib/profile.js'
 import AccountForms from './AccountForms.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 
@@ -15,7 +15,7 @@ function Profile({ user }) {
         <span className="mobile-only">Pengaturan</span>
       </h1>
       <section className="panel identity">
-        <Avatar url={user.user_metadata?.avatar_url} large />
+        <Avatar url={user.user_metadata?.avatar_url} position={avatarPosition(user)} large />
         <div>
           <p className="user-name">{name}</p>
           <p className="muted">{user.email}</p>

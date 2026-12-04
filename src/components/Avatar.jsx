@@ -1,9 +1,9 @@
 import Icon from './Icon.jsx'
 
-function Avatar({ url, large }) {
+function Avatar({ url, position, large }) {
   return (
     <span className={large ? 'avatar large' : 'avatar'}>
-      {url ? <img src={url} alt="" /> : <Icon name="account" />}
+      {url ? <img src={url} alt="" style={position && { objectPosition: `${position.x}% ${position.y}%` }} /> : <Icon name="account" />}
     </span>
   )
 }

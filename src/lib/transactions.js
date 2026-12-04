@@ -68,13 +68,18 @@ export function summarize(transactions) {
 }
 
 // Empty filter values match everything. month is a date prefix: YYYY, YYYY-MM or YYYY-MM-DD.
-export const filterTransactions = (transactions, { month = '', type = '', category = '' }) =>
-  transactions.filter(
+// query matches part of the note or category name, ignoring case.
+export const filterTransactions = (transactions, { month = '', type = '', category = '', query = '' }) => {
+  const needle = query.trim().toLowerCase()
+  return transactions.filter(
     (t) =>
       t.date.startsWith(month) &&
       (!type || t.type === type) &&
-      (!category || t.category === category),
+      (!category || t.category === category) &&
+      (!needle || `${t.note ?? ''}
+${t.category}`.toLowerCase().includes(needle)),
   )
+}
 
 export function expenseByCategory(transactions) {
   const totals = new Map()

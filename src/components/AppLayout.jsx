@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
-import { displayName } from '../lib/profile.js'
+import { avatarPosition, displayName } from '../lib/profile.js'
 import Avatar from './Avatar.jsx'
 import Brand from './Brand.jsx'
 import Icon from './Icon.jsx'
@@ -40,7 +40,7 @@ function AppLayout({ user }) {
             {name} 👋
           </p>
           <Link to="/profil" className="user" aria-label={`Profil ${name}`}>
-            <Avatar url={user.user_metadata?.avatar_url} />
+            <Avatar url={user.user_metadata?.avatar_url} position={avatarPosition(user)} />
             <span>
               <span className="user-name">{name}</span>
               <small>{user.email}</small>

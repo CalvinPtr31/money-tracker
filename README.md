@@ -2,23 +2,32 @@
 
 # Kantongku
 
-Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.6.
+Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget, transaksi, dan target tabungan. Versi 1.0.7.
 
 ## Fitur
 
-- **Akun:** daftar dan login dengan email. Data tiap pengguna dipisahkan dengan Row Level Security Supabase.
+- **Akun:** daftar dan login dengan email, serta reset password lewat link email. Data tiap pengguna dipisahkan dengan Row Level Security Supabase.
 - **Ringkasan:** saldo total yang bisa diatur manual, pemasukan dan pengeluaran bulan ini, pengeluaran per kategori, dan transaksi terakhir.
 - **Sembunyikan nominal:** ikon mata di sebelah saldo menyamarkan semua nominal di perangkat tersebut.
 - **Kantong budget:** pisahkan uang ke beberapa kantong, pindahkan, isi ulang, ubah tanggal mulai, dan arsipkan.
-- **Transaksi:** tambah, ubah, hapus, filter menurut bulan, jenis, dan kategori, 20 transaksi per halaman.
+- **Transaksi:** tambah, ubah, hapus, cari menurut catatan atau kategori, filter menurut bulan, jenis, dan kategori, 20 transaksi per halaman.
 - **Arus kas:** grafik garis harian, bulanan, dan tahunan, dengan filter kategori.
 - **Target:** menabung untuk suatu barang dengan harga dan tenggat opsional, progres, saran tabungan per bulan, riwayat, dan tarik tabungan.
-- **Profil:** ganti foto, username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat tombol Ubah profil.
+- **Profil:** ganti foto dan atur posisinya, ganti username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat tombol Ubah profil.
 - **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
 
 - **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
 - **Tema** gelap atau terang, dan halaman **Bantuan**.
 - **Hapus data atau akun**, dengan password dan konfirmasi.
+
+## Pasang di HP
+
+Buka alamat aplikasi, lalu:
+
+- **Android (Chrome):** menu titik tiga, pilih **Instal aplikasi** atau **Tambahkan ke layar utama**.
+- **iPhone (Safari):** tombol **Share**, pilih **Add to Home Screen**.
+
+Aplikasi tetap butuh internet.
 
 ## Teknologi
 
@@ -45,7 +54,9 @@ Butuh [Bun](https://bun.sh) dan project [Supabase](https://supabase.com).
 
 3. Siapkan database (lihat di bawah).
 
-4. Jalankan:
+4. Di Supabase, buka **Authentication > URL Configuration**, lalu tambahkan `http://localhost:5173` dan URL produksi ke **Redirect URLs**. Link reset password memakai alamat ini.
+
+5. Jalankan:
 
    ```sh
    bun run dev

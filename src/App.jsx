@@ -3,8 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.jsx'
 import Loading from './components/Loading.jsx'
 import TransactionsGate from './components/TransactionsGate.jsx'
-import { supabase } from './lib/supabase.js'
+import { recovery, supabase } from './lib/supabase.js'
 import Auth from './pages/Auth/Auth.jsx'
+import NewPassword from './pages/Auth/NewPassword.jsx'
 import Categories from './pages/Profile/Categories.jsx'
 import DeleteData from './pages/Profile/DeleteData.jsx'
 import EditProfile from './pages/Profile/EditProfile.jsx'
@@ -18,14 +19,20 @@ import './styles/App.css'
 function App() {
   const [session, setSession] = useState(undefined)
 
+  const [recovering, setRecovering] = useState(false)
+
   useEffect(() => {
     // Fires once with the stored session, then on every login and logout.
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setRecovering(recovery.pending)
+      setSession(next)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   if (session === undefined) return <Loading />
   if (!session) return <Auth />
+  if (recovering) return <NewPassword />
 
   return (
     <BrowserRouter key={session.user.id}>

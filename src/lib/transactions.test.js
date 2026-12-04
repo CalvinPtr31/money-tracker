@@ -67,6 +67,17 @@ test('filterTransactions', () => {
   assert.deepEqual(filterTransactions(rows, { month: '2026-12', type: 'expense', category: 'Makan' }), [rows[0], rows[2]])
 })
 
+test('filterTransactions query', () => {
+  const list = [
+    { date: '2026-12-01', type: 'expense', category: 'Makan', note: 'Nasi Goreng' },
+    { date: '2026-12-02', type: 'expense', category: 'Transport', note: '' },
+  ]
+  assert.deepEqual(filterTransactions(list, { query: ' goreng ' }), [list[0]])
+  assert.deepEqual(filterTransactions(list, { query: 'TRANS' }), [list[1]])
+  assert.equal(filterTransactions(list, { query: '   ' }).length, 2)
+  assert.equal(filterTransactions(list, { query: 'goreng', category: 'Transport' }).length, 0)
+})
+
 test('expenseByCategory sums expenses, largest first', () => {
   assert.deepEqual(expenseByCategory(rows), [
     { category: 'Transport', amount: 30 },

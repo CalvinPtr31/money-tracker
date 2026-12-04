@@ -13,7 +13,7 @@ const PAGE_SIZE = 10
 
 function Transactions() {
   const { transactions, categories, wallet, pocketNames, add, update, editContext, remove } = useOutletContext()
-  const [filter, setFilter] = useState({ month: '', type: '', category: '' })
+  const [filter, setFilter] = useState({ query: '', month: '', type: '', category: '' })
   const [showFilter, setShowFilter] = useState(false)
   const [editing, setEditing] = useState(null)
   const [page, setPage] = useState(1)
@@ -27,7 +27,8 @@ function Transactions() {
     filter.month ? formatMonth(filter.month, { month: 'long', year: 'numeric' }) : 'Semua bulan',
     { '': 'semua jenis', income: 'pemasukan', expense: 'pengeluaran' }[filter.type],
     filter.category || 'semua kategori',
-  ].join(', ')
+    filter.query.trim() && `pencarian "${filter.query.trim()}"`,
+  ].filter(Boolean).join(', ')
 
   async function save(transaction, cover) {
     const failure = await update(editing.id, transaction, cover)
@@ -56,6 +57,9 @@ function Transactions() {
           </div>
         </div>
         <div className={showFilter ? 'filters open' : 'filters'}>
+          <Field label="Cari">
+            <input name="query" type="search" placeholder="Kata kunci" value={filter.query} onChange={change} />
+          </Field>
           <Field label="Bulan">
             <input name="month" type="month" value={filter.month} onChange={change} />
           </Field>
