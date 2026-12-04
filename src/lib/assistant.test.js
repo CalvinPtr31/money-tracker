@@ -191,6 +191,29 @@ test('runCommand checks again before writing', async () => {
   assert.equal(calls.length, 2)
 })
 
+test('"buat apa" breaks spending down by what was asked before', () => {
+  const rows = [
+    { ...row('2026-12-22', 30_000, 'Makan'), note: 'siang' },
+    ...Array.from({ length: 6 }, (_, i) => row('2026-12-21', 1_000 * (i + 1), 'Transport')),
+    { ...row('2026-11-05', 70_000, 'Makan'), pocket_id: 'saku', note: 'lama' },
+  ]
+  const own = { ...data, transactions: rows, wallet: { main: 0, pockets: [{ id: 'saku', name: 'Uang saku', balance: 0 }] } }
+  const ask = (...inputs) => {
+    let result = {}
+    for (const input of inputs) result = reply(input, own, now, result.context)
+    return result.lines.join('\n').replace(/\u00A0/g, ' ')
+  }
+  const all = ask('buat apa?')
+  assert.match(all, /Pengeluaran bulan ini: Rp 51\.000\nMakan: Rp 30\.000 \(59%\)\n- Rp 30\.000 siang/)
+  assert.match(all, /dan 1 lainnya/)
+  assert.doesNotMatch(all, /lama/)
+  assert.match(ask('pengeluaran makan bulan lalu', 'buat apa?'), /Pengeluaran Makan bulan lalu: Rp 70\.000[\s\S]*lama/)
+  assert.match(ask('uang saku buat apa bulan lalu'), /dari Uang saku bulan lalu: Rp 70.000/)
+  assert.match(ask('buat apa', 'kalau bulan lalu?'), /- Rp 70.000 lama/)
+  assert.match(ask('uang saku untuk apa'), /Tidak ada pengeluaran dari Uang saku bulan ini/)
+  assert.ok(!QUESTIONS.some((q) => /buat apa/i.test(q)))
+})
+
 test('reply handles entries and unknown text', () => {
   assert.equal(reply('makan siang 25rb', data, now).entry.amount, 25000)
   assert.equal(reply('makan siang', data, now).entry, undefined)

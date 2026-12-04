@@ -246,9 +246,46 @@ const HOW_TO = [
 const FOLLOW_UP = /^(kalau|kalo|klo|terus|lalu|(bagaimana|gimana) (kalau|dengan))\b/
 const mentionsPeriod = (text) => /hari ini|kemarin|minggu|bulan|hari (terakhir|lalu)|\b(tanggal|tgl)\b/.test(text) || MONTH.test(text)
 
+const USAGE = /\b(buat|untuk|di(pakai|gunakan)) apa\b/
+const USAGE_SHOWN = 5
+
+// "buat apa": the spending behind a figure, by category with its largest transactions.
+function usageReply({ category, period, pocket }, { transactions }) {
+  const inPocket = pocket ? within(transactions, period).filter((t) => (t.pocket_id ?? '') === pocket.id) : within(transactions, period)
+  const spent = filterTransactions(inPocket, { type: 'expense', category: category ?? '' }).toSorted((x, y) => y.amount - x.amount)
+  const subject = [category, pocket && `dari ${pocket.name}`, period.label].filter(Boolean).join(' ')
+  if (!spent.length) return [`Tidak ada pengeluaran ${subject}.`]
+  const { expense } = summarize(spent)
+  const groups = Object.entries(Object.groupBy(spent, (t) => t.category))
+    .map(([name, rows]) => ({ name, rows, total: summarize(rows).expense }))
+    .sort((x, y) => y.total - x.total)
+  return [
+    `Pengeluaran ${subject}: ${formatRupiah(expense)}`,
+    ...groups.flatMap(({ name, rows, total }) => [
+      `${name}: ${formatRupiah(total)} (${Math.round((total / expense) * 100)}%)`,
+      ...rows.slice(0, USAGE_SHOWN).map((t) => `- ${formatRupiah(t.amount)}${t.note ? ` ${t.note}` : ''}, ${formatDate(t.date)}`),
+      ...(rows.length > USAGE_SHOWN ? [`dan ${rows.length - USAGE_SHOWN} lainnya`] : []),
+    ]),
+  ]
+}
+
+// Whatever the sentence leaves out comes from the question before it.
+function usageQuery(text, previous, data, now) {
+  const named = pocketList(data.wallet).find((p) => words(text).includes(words(p.name)))
+  // A pocket's name must not also count as a category ("Kos").
+  const rest = named ? words(text).replace(words(named.name), ' ') : text
+  return {
+    kind: 'usage',
+    type: 'expense',
+    category: findCategory(rest, data.categories) ?? previous.category,
+    period: mentionsPeriod(text) || !previous.period ? parsePeriod(text, now) : previous.period,
+    pocket: named ? { id: named.id, name: named.name } : previous.pocket,
+  }
+}
+
 // The answer to a question that a later "kalau ...?" can build on.
 function answerQuery(query, data) {
-  const build = { expense: totalReply, income: totalReply, difference: differenceReply, largest: largestReply }[query.kind]
+  const build = { expense: totalReply, income: totalReply, difference: differenceReply, largest: largestReply, usage: usageReply }[query.kind]
   return { lines: build(query, data), context: query }
 }
 
@@ -259,7 +296,8 @@ function followUp(text, previous, data, now) {
   return answerQuery(
     {
       ...previous,
-      kind: kind ?? previous.kind,
+      // A breakdown stays one unless the question turns to income.
+      kind: previous.kind === 'usage' && kind !== 'income' ? 'usage' : (kind ?? previous.kind),
       type: kind ?? previous.type,
       category: category ?? previous.category,
       period: mentionsPeriod(text) ? parsePeriod(text, now) : previous.period,
@@ -339,6 +377,7 @@ export function reply(input, data, now = new Date(), context = {}) {
     const full = context.pending && !entry.note ? parseEntry(`${context.pending} ${input.trim()}`, data.categories, now) : entry
     return { lines: ['Periksa formulirnya, lalu tekan Simpan.'], entry: full }
   }
+  if (USAGE.test(text)) return answerQuery(usageQuery(text, context, data, now), data)
   if (context.kind && FOLLOW_UP.test(text)) {
     const next = followUp(text, context, data, now)
     if (next) return next
