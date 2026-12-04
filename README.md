@@ -18,7 +18,9 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 
 - **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
 - **Animasi pembuka** singkat di HP, bisa dilewati dengan ketukan.
-- **Asisten:** tanya saldo, pengeluaran, kategori terboros, perbandingan bulan lalu, pemasukan, selisih, transaksi terbesar, target, periode seperti "minggu ini" atau "oktober", dan jatah harian (bisa diatur: kantong, tanggal akhir, nominal per hari); ketik "makan siang 25rb" untuk mengisi form transaksi. Berbasis aturan (bukan AI), data tidak dikirim ke layanan lain.
+- **Kartu jatah harian:** muncul di Home setelah jatah diatur lewat Asisten.
+- **Tombol + di HP (Home):** tambah transaksi, pindah uang antar kantong, atau buka Asisten.
+- **Asisten:** bisa ditanya lanjutan ("kalau transport?"), melengkapi nominal yang terlupa, menjalankan perintah "pindahkan 50rb ke Uang saku" atau "buat kantong Kos" setelah dikonfirmasi, dan menjawab "cara ...". Bisa tanya saldo, pengeluaran, kategori terboros, perbandingan bulan lalu, pemasukan, selisih, transaksi terbesar, target, periode seperti "minggu ini" atau "oktober", dan jatah harian (bisa diatur: kantong, tanggal akhir, nominal per hari); ketik "makan siang 25rb" untuk mengisi form transaksi. Berbasis aturan (bukan AI), data tidak dikirim ke layanan lain.
 - **Kunci aplikasi:** PIN 6 angka, opsional sidik jari atau wajah, per perangkat. Terkunci jika ditinggalkan atau ditutup lebih dari 2 menit; refresh tidak meminta PIN. Biometrik diminta lebih dulu, lalu keypad PIN. Lupa PIN diganti dengan password akun; 5 kali salah akan logout. Kunci ini hanya menutup tampilan, bukan melindungi data browser.
 - **Tema** gelap atau terang, dan halaman **Bantuan**.
 - **Hapus data atau akun**, dengan password dan konfirmasi.

@@ -57,6 +57,12 @@ export function validateTarget({ name, target, deadline }, now) {
   return null
 }
 
+// Moving money between two pockets; '' is the main pocket.
+export function validateMove({ from, to, amount }, wallet) {
+  if (from === to) return 'Pilih dua kantong yang berbeda.'
+  return validateAmount(amount, wallet.pockets.find((p) => p.id === from)?.balance ?? wallet.main)
+}
+
 // How much of an expense the chosen pocket cannot pay by itself.
 export function shortfall({ type, amount, date }, pocket) {
   if (type !== 'expense' || !pocket || date < pocket.date || !(amount > 0)) return 0

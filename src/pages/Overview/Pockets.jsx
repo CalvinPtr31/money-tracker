@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import DialogForm from '../../components/DialogForm.jsx'
+import MoveMoney from '../../components/MoveMoney.jsx'
 import Field from '../../components/Field.jsx'
 import FormModal from '../../components/FormModal.jsx'
+import Button from '../../components/Button.jsx'
 import Menu from '../../components/Menu.jsx'
-import PocketOptions from '../../components/PocketOptions.jsx'
 import { MAIN_NAME, validateAmount } from '../../lib/pockets.js'
 import { formatDate, formatRupiah, today, validatePastDate } from '../../lib/transactions.js'
 
@@ -62,7 +63,7 @@ function PocketCard({ pocket, onRefill, onChangeDate, onArchive }) {
 }
 
 function Pockets({ wallet,onCreate, onSetDate, onMove, onRefill, onArchive, onError }) {
-  const balanceOf = (id) => wallet.pockets.find((p) => p.id === id)?.balance ?? wallet.main
+  const [moving, setMoving] = useState(false)
 
   function create(data) {
     const name = data.get('name').trim()
@@ -75,14 +76,6 @@ function Pockets({ wallet,onCreate, onSetDate, onMove, onRefill, onArchive, onEr
   function changeDate(pocket, data) {
     const date = data.get('date')
     return validatePastDate(date) ?? onSetDate(pocket.id, date)
-  }
-
-  function move(data) {
-    const from = data.get('from')
-    const to = data.get('to')
-    const amount = Number(data.get('amount'))
-    if (from === to) return 'Pilih dua kantong yang berbeda.'
-    return validateAmount(amount, balanceOf(from)) ?? onMove(from || null, to || null, amount)
   }
 
   function refill(pocket, data) {
@@ -102,15 +95,7 @@ function Pockets({ wallet,onCreate, onSetDate, onMove, onRefill, onArchive, onEr
         <h2>Kantong budget</h2>
         <div className="actions">
           {wallet.pockets.length > 0 && (
-            <DialogForm trigger="Pindahkan" title="Pindahkan uang" submitLabel="Pindahkan" action={move}>
-              <Field label="Dari">
-                <select name="from"><PocketOptions wallet={wallet} /></select>
-              </Field>
-              <Field label="Ke">
-                <select name="to" defaultValue={wallet.pockets[0].id}><PocketOptions wallet={wallet} /></select>
-              </Field>
-              <AmountField label="Jumlah (Rp)" />
-            </DialogForm>
+            <Button onClick={() => setMoving(true)}>Pindahkan</Button>
           )}
           <DialogForm trigger="Buat kantong" title="Buat kantong" submitLabel="Buat" action={create}>
             <Field label="Nama kantong">
@@ -122,6 +107,7 @@ function Pockets({ wallet,onCreate, onSetDate, onMove, onRefill, onArchive, onEr
           </DialogForm>
         </div>
       </div>
+      {moving && <MoveMoney wallet={wallet} onMove={onMove} onClose={() => setMoving(false)} />}
       <ul className="pockets">
         <li>
           <span>{MAIN_NAME}</span>

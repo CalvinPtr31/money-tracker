@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { QUESTIONS, draftPocket, parseAmount, parseEntry, parsePeriod, reply, validateAllowance } from './assistant.js'
+import { QUESTIONS, allowanceStatus, draftPocket, parseAmount, parseEntry, parsePeriod, reply, runCommand, validateAllowance } from './assistant.js'
 import { CATEGORIES } from './transactions.js'
 
 const now = new Date(2026, 11, 22, 12)
@@ -71,6 +71,15 @@ test('an ended or orphaned allowance asks to be set again', () => {
   assert.match(kos(250_000, 0, { pocket: 'hilang' }), /sudah lewat/)
 })
 
+test('allowanceStatus gives the figures for the Home card', () => {
+  const wallet = { main: 0, pockets: [{ id: 'saku', name: 'Uang saku', balance: 230_000 }] }
+  const transactions = [{ ...row('2026-12-22', 20_000, 'Makan'), pocket_id: 'saku' }]
+  const allowance = { pocket: 'saku', until: '2026-12-28', manual: null }
+  const { daily, spent, left, days } = allowanceStatus({ allowance, wallet, transactions }, now)
+  assert.deepEqual([daily, spent, left, days], [35714, 20000, 15714, 7])
+  assert.equal(allowanceStatus({ allowance: { ...allowance, until: '2026-12-21' }, wallet, transactions }, now), null)
+})
+
 test('draftPocket and validateAllowance', () => {
   const wallet = { main: 0, pockets: [{ id: 'saku', name: 'Uang saku', balance: 1 }] }
   const allowance = { pocket: 'saku', until: '2026-12-28', manual: null }
@@ -115,6 +124,71 @@ test('reply answers totals, largest, and targets', () => {
   assert.match(said('target'), /Belum ada target/)
   const wallet = { ...data.wallet, targets: [{ name: 'Laptop', target: 1_000_000, balance: 250_000, deadline: '2027-03-01' }] }
   assert.match(reply('target', { ...data, wallet }, now).lines[0].replace(/\u00a0/g, ' '), /Laptop: 25%, kurang Rp 750\.000\. Perlu Rp 250\.000 per bulan/)
+})
+
+const talk = (...inputs) => {
+  let context
+  let result
+  for (const input of inputs) {
+    result = reply(input, data, now, context)
+    context = result.context
+  }
+  return { ...result, text: result.lines.join('\n').replace(/\u00a0/g, ' ') }
+}
+
+test('follow-up questions keep what was not changed', () => {
+  assert.match(talk('pengeluaran bulan lalu', 'kalau transport?').text, /Transport bulan lalu: Rp 0/)
+  assert.match(talk('pengeluaran bulan lalu', 'kalau makan?').text, /Makan bulan lalu: Rp 100\.000/)
+  assert.match(talk('pengeluaran makan bulan ini', 'kalau bulan lalu?').text, /Makan bulan lalu: Rp 100\.000/)
+  assert.match(talk('pengeluaran bulan ini', 'kalau pemasukan?').text, /Pemasukan bulan ini: Rp 5\.000\.000/)
+  assert.match(talk('selisih bulan ini', 'kalau bulan lalu?', 'terus minggu ini?').text, /Pemasukan minggu ini/)
+  assert.match(talk('kalau transport?').text, /nominalnya/)
+})
+
+test('a missing amount can be typed next', () => {
+  const done = talk('kemarin makan siang', '25rb').entry
+  assert.deepEqual([done.amount, done.category, done.date, done.note], [25000, 'Makan', '2026-12-21', 'makan siang'])
+  assert.equal(talk('makan siang', 'bensin 20rb').entry.category, 'Transport')
+  assert.equal(talk('makan siang', 'saldo', '25rb').entry.category, 'Lainnya')
+})
+
+test('how-to questions', () => {
+  assert.match(said('cara pasang PIN?'), /Kunci dengan PIN/)
+  assert.match(said('gimana cara export pdf'), /Export PDF/)
+  assert.match(said('cara pindah uang antar kantong'), /Pindahkan/)
+})
+
+const pocketsData = { ...data, wallet: { main: 100_000, pockets: [{ id: 'saku', name: 'Uang saku', balance: 50_000 }], targets: [{ name: 'Laptop' }] } }
+const order = (text) => reply(text, pocketsData, now)
+
+test('move commands wait for confirmation', () => {
+  assert.deepEqual(order('pindahkan 50rb ke uang saku').command, { type: 'move', from: '', to: 'saku', amount: 50000 })
+  assert.deepEqual(order('pindah Rp 20.000 dari Uang Saku').command, { type: 'move', from: 'saku', to: '', amount: 20000 })
+  assert.deepEqual(order('pindahkan ke pribadi 10rb dari uang saku').command, { type: 'move', from: 'saku', to: '', amount: 10000 })
+  for (const bad of ['pindahkan ke uang saku', 'pindahkan 50rb', 'pindahkan 50rb ke liburan', 'pindahkan 60rb dari uang saku', 'pindahkan 1rb ke pribadi']) {
+    assert.equal(order(bad).command, undefined, bad)
+    assert.equal(order(bad).entry, undefined, bad)
+  }
+})
+
+test('create commands', () => {
+  assert.deepEqual(order('buat kantong Kos 100rb').command, { type: 'create', name: 'Kos', amount: 100000 })
+  assert.deepEqual(order('bikin kantong Bensin Motor').command, { type: 'create', name: 'Bensin Motor', amount: 0 })
+  for (const bad of ['buat kantong', 'buat kantong uang saku', 'buat kantong laptop', 'buat kantong pribadi', 'buat kantong Kos 200rb']) {
+    assert.equal(order(bad).command, undefined, bad)
+  }
+})
+
+test('runCommand checks again before writing', async () => {
+  const calls = []
+  const actions = { movePocket: async (...a) => void calls.push(a), createPocket: async (...a) => void calls.push(a) }
+  const move = { type: 'move', from: '', to: 'saku', amount: 50_000 }
+  assert.equal(await runCommand(move, pocketsData.wallet, actions, now), undefined)
+  assert.equal(await runCommand({ type: 'create', name: 'Kos', amount: 0 }, pocketsData.wallet, actions, now), undefined)
+  assert.deepEqual(calls, [[null, 'saku', 50000], ['Kos', 0, '2026-12-22']])
+  assert.ok(await runCommand(move, { main: 1, pockets: pocketsData.wallet.pockets }, actions, now))
+  assert.ok(await runCommand(move, { main: 100_000, pockets: [] }, actions, now))
+  assert.equal(calls.length, 2)
 })
 
 test('reply handles entries and unknown text', () => {

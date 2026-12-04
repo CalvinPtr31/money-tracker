@@ -11,6 +11,7 @@ import {
   percentChange,
   today,
 } from '../../lib/transactions.js'
+import AllowanceCard from './AllowanceCard.jsx'
 import Balance from './Balance.jsx'
 import CashFlow from './CashFlow.jsx'
 import Pockets from './Pockets.jsx'
@@ -27,7 +28,7 @@ function Change({ value, goodWhenUp }) {
   )
 }
 
-function Overview() {
+function Overview({ user }) {
   const { transactions, categories, anchor, wallet, pocketNames, add, setBalance, createPocket, setPocketDate, movePocket, refillPocket, archivePocket, setError } =
     useOutletContext()
   // State here so every amount on the page re-renders when the eye is clicked.
@@ -44,10 +45,12 @@ function Overview() {
     <>
       <div className="page-head">
         <h1>Ringkasan</h1>
-        <AddTransaction wallet={wallet} categories={categories} onAdd={add} />
+        <AddTransaction wallet={wallet} categories={categories} onAdd={add} onMove={movePocket} withAssistant />
       </div>
-      <Link to="/asisten" className="menu-link mobile-only">Tanya Asisten</Link>
       <Balance total={wallet.total} anchorDate={anchor?.date} onSave={setBalance} hidden={hidden} onToggleHidden={toggleHidden} />
+      {user.user_metadata?.allowance && (
+        <AllowanceCard data={{ allowance: user.user_metadata.allowance, wallet, transactions }} />
+      )}
       <Pockets
         wallet={wallet}
         onCreate={createPocket}

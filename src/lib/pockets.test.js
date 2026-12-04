@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { shortfall, summarizePockets, targetProgress, validateAmount, validateTarget, walletWithout } from './pockets.js'
+import { shortfall, summarizePockets, targetProgress, validateAmount, validateMove, validateTarget, walletWithout } from './pockets.js'
 
 const created = '2026-12-10T05:00:00Z'
 const later = '2026-12-11T05:00:00Z'
@@ -90,4 +90,13 @@ test('validateAmount', () => {
   for (const [amount, available] of [[0, 10], [-1, 10], [1.5, 10], [NaN, 10], [11, 10], [1, -5]]) {
     assert.ok(validateAmount(amount, available), `${amount}/${available}`)
   }
+})
+
+test('validateMove', () => {
+  const wallet = { main: 100, pockets: [{ id: 'a', balance: 50 }] }
+  assert.equal(validateMove({ from: '', to: 'a', amount: 100 }, wallet), null)
+  assert.equal(validateMove({ from: 'a', to: '', amount: 50 }, wallet), null)
+  assert.ok(validateMove({ from: 'a', to: '', amount: 51 }, wallet))
+  assert.ok(validateMove({ from: 'a', to: 'a', amount: 1 }, wallet))
+  assert.ok(validateMove({ from: '', to: 'a', amount: 0 }, wallet))
 })

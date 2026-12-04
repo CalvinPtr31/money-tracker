@@ -3,18 +3,23 @@ import { useOutletContext } from 'react-router'
 import Button from '../../components/Button.jsx'
 import Modal from '../../components/Modal.jsx'
 import TransactionForm from '../../components/TransactionForm.jsx'
-import { QUESTIONS, draftPocket, reply } from '../../lib/assistant.js'
+import { QUESTIONS, draftPocket, reply, runCommand } from '../../lib/assistant.js'
+import { displayName } from '../../lib/profile.js'
 import AllowanceSettings from './AllowanceSettings.jsx'
 
-const GREETING = { lines: ['Halo! Tanya soal uangmu, atau ketik transaksi seperti "kemarin makan siang 25rb".'] }
+const greeting = (name) => ({ lines: [`Halo ${name}! Aku asisten keuanganmu. Ada yang bisa aku bantu?`] })
 
 function Assistant({ user }) {
-  const { transactions, wallet, categories, add } = useOutletContext()
+  const { transactions, wallet, categories, add, movePocket, createPocket } = useOutletContext()
   // shortcut: the chat lives only while this page is open; persist it if users ask for history.
-  const [messages, setMessages] = useState([GREETING])
+  const [messages, setMessages] = useState(() => [greeting(displayName(user))])
   const [draft, setDraft] = useState(null)
   const end = useRef(null)
+  // What the last answer was about, so "kalau transport?" and a late amount make sense.
+  const context = useRef(undefined)
   const closeButton = useRef(null)
+  // A ref, because a second tap can arrive before the buttons re-render as disabled.
+  const running = useRef(false)
   // Narrow screens only: the questions slide in from the right. Wide screens always show them.
   const [showSide, setShowSide] = useState(false)
   const allowance = user.user_metadata?.allowance ?? null
@@ -41,10 +46,23 @@ function Assistant({ user }) {
   const say = (...added) => setMessages((all) => [...all, ...added])
 
   function ask(text) {
-    const answer = reply(text, { transactions, wallet, categories, allowance })
+    const answer = reply(text, { transactions, wallet, categories, allowance }, new Date(), context.current)
+    context.current = answer.context
     if (answer.entry) answer.entry = draftPocket(answer.entry, allowance, wallet)
     say({ mine: true, lines: [text] }, answer)
     if (answer.entry) setDraft(answer.entry)
+  }
+
+  const settle = (index, state) => setMessages((all) => all.map((m, i) => (i === index ? { ...m, state } : m)))
+
+  async function confirm(index, command) {
+    if (running.current) return
+    running.current = true
+    settle(index, 'busy')
+    const failure = await runCommand(command, wallet, { movePocket, createPocket })
+    running.current = false
+    settle(index, failure ? undefined : 'done')
+    say({ lines: [failure ?? 'Selesai.'] })
   }
 
   function handleSubmit(event) {
@@ -81,6 +99,13 @@ function Assistant({ user }) {
                 <div key={i} className={message.mine ? 'bubble mine' : 'bubble'}>
                   {message.lines.map((line, j) => <p key={j}>{line}</p>)}
                   {message.entry && <Button variant="link" onClick={() => setDraft(message.entry)}>Buka formulir</Button>}
+                  {message.command && message.state !== 'done' && message.state !== 'cancelled' && (
+                    <div className="actions">
+                      <Button disabled={message.state === 'busy'} onClick={() => confirm(i, message.command)}>Konfirmasi</Button>
+                      <Button variant="link" disabled={message.state === 'busy'} onClick={() => settle(i, 'cancelled')}>Batal</Button>
+                    </div>
+                  )}
+                  {message.state === 'cancelled' && <p className="muted">Dibatalkan.</p>}
                 </div>
               ))}
               <span ref={end} />

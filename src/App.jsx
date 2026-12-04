@@ -42,7 +42,7 @@ function App() {
         <Routes>
           <Route element={<AppLayout user={session.user} />}>
             <Route element={<TransactionsGate />}>
-              <Route index element={<Overview />} />
+              <Route index element={<Overview user={session.user} />} />
               <Route path="transaksi" element={<Transactions />} />
               <Route path="target" element={<Targets />} />
               <Route path="asisten" element={<Assistant user={session.user} />} />

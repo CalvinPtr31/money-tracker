@@ -1,5 +1,5 @@
 // A rule-based helper, not AI: fixed question patterns answered from the data already in the app.
-import { targetProgress } from './pockets.js'
+import { targetProgress, validateAmount, validateMove } from './pockets.js'
 import { expenseByCategory, filterTransactions, formatDate, formatRupiah, percentChange, summarize, today } from './transactions.js'
 
 export const QUESTIONS = ['Saldo', 'Jatah harian', 'Pengeluaran hari ini', 'Pengeluaran minggu ini', 'Pengeluaran bulan ini', 'Pemasukan bulan ini', 'Selisih bulan ini', 'Paling boros', 'Transaksi terbesar', 'Banding bulan lalu', 'Target']
@@ -115,15 +115,12 @@ function balanceReply({ wallet }) {
 
 const monthsBack = (now, count) => today(new Date(now.getFullYear(), now.getMonth() - count, 1)).slice(0, 7)
 
-function totalReply(type, text, { transactions, categories }, now) {
-  const period = parsePeriod(text, now)
-  const category = findCategory(text, categories)
-  const total = summarize(filterTransactions(within(transactions, period), { category: category ?? '' }))[type]
-  return [`${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${category ? `${category} ` : ''}${period.label}: ${formatRupiah(total)}`]
+function totalReply({ kind, category, period }, { transactions }) {
+  const total = summarize(filterTransactions(within(transactions, period), { category: category ?? '' }))[kind]
+  return [`${kind === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${category ? `${category} ` : ''}${period.label}: ${formatRupiah(total)}`]
 }
 
-function differenceReply(text, { transactions }, now) {
-  const period = parsePeriod(text, now)
+function differenceReply({ period }, { transactions }) {
   const { income, expense, balance } = summarize(within(transactions, period))
   return [
     `Pemasukan ${period.label}: ${formatRupiah(income)}`,
@@ -132,10 +129,8 @@ function differenceReply(text, { transactions }, now) {
   ]
 }
 
-function largestReply(text, { transactions, categories }, now) {
-  const period = parsePeriod(text, now)
-  const type = /pemasukan/.test(text) ? 'income' : 'expense'
-  const top = filterTransactions(within(transactions, period), { type, category: findCategory(text, categories) ?? '' })
+function largestReply({ type, category, period }, { transactions }) {
+  const top = filterTransactions(within(transactions, period), { type, category: category ?? '' })
     .toSorted((x, y) => y.amount - x.amount)
     .slice(0, 3)
   if (!top.length) return [`Tidak ada transaksi ${period.label}.`]
@@ -193,9 +188,10 @@ export function draftPocket(entry, allowance, wallet, now = new Date()) {
 
 const utcDay = (date) => Date.parse(`${date}T00:00Z`) / 86_400_000
 
-function customAllowance({ allowance, wallet, transactions }, now) {
+// Today's figures for a set allowance, or null once it has ended or its pocket is gone.
+export function allowanceStatus({ allowance, wallet, transactions }, now = new Date()) {
   const pocket = allowancePocket(allowance, wallet, now)
-  if (!pocket) return ['Periode jatah sudah lewat atau kantongnya sudah tidak ada. Tekan "Atur jatah harian".']
+  if (!pocket) return null
   const date = today(now)
   const days = utcDay(allowance.until) - utcDay(date) + 1
   // shortcut: counts every expense dated today, even one a same-day "Atur saldo" already covers.
@@ -204,7 +200,14 @@ function customAllowance({ allowance, wallet, transactions }, now) {
   )
   // Automatic: share what the pocket held this morning, so today's figure stays put while spending.
   const daily = allowance.manual ?? Math.floor(Math.max(0, pocket.balance + spent) / days)
-  const left = daily - spent
+  return { pocket, days, spent, daily, left: daily - spent }
+}
+
+function customAllowance(data, now) {
+  const status = allowanceStatus(data, now)
+  if (!status) return ['Periode jatah sudah lewat atau kantongnya sudah tidak ada. Tekan "Atur jatah harian".']
+  const { pocket, days, spent, daily, left } = status
+  const { allowance } = data
   const lines = [
     `Jatah hari ini: ${formatRupiah(daily)} dari ${pocket.name}`,
     `Terpakai: ${formatRupiah(spent)}`,
@@ -228,23 +231,140 @@ function allowanceReply(data, now) {
   return [`Jatah harian: ${formatRupiah(Math.floor(wallet.main / days))}`, `Dari kantong Pribadi ${formatRupiah(wallet.main)} untuk ${days} hari, termasuk hari ini.`]
 }
 
-// { lines } to show, plus { entry } when the sentence describes a transaction.
-export function reply(input, data, now = new Date()) {
+const HOW_TO = [
+  [/\bpin\b|kunci|biometrik|sidik/, 'Buka Profil (di HP: Pengaturan), lalu aktifkan "Kunci dengan PIN".'],
+  [/password|sandi/, 'Ganti password di Profil. Jika lupa, tekan "Lupa password?" di halaman login.'],
+  [/pdf|export|laporan/, 'Di halaman Transaksi, tekan "Export PDF", lalu pilih "Simpan sebagai PDF".'],
+  [/jatah/, 'Di halaman Asisten, tekan "Atur jatah harian" pada daftar pertanyaan.'],
+  [/pindah/, 'Di Home, tekan "Pindahkan" pada Kantong budget. Di HP bisa juga lewat tombol +.'],
+  [/kantong/, 'Di Home, tekan "Buat kantong" pada Kantong budget.'],
+  [/target|nabung/, 'Buka menu Target, lalu buat target dengan harganya.'],
+  [/saldo/, 'Di Home, tekan "Atur saldo".'],
+  [/transaksi|catat/, 'Tekan "Tambah transaksi", atau ketik di sini, misalnya "makan siang 25rb".'],
+]
+
+const FOLLOW_UP = /^(kalau|kalo|klo|terus|lalu|(bagaimana|gimana) (kalau|dengan))\b/
+const mentionsPeriod = (text) => /hari ini|kemarin|minggu|bulan|hari (terakhir|lalu)|\b(tanggal|tgl)\b/.test(text) || MONTH.test(text)
+
+// The answer to a question that a later "kalau ...?" can build on.
+function answerQuery(query, data) {
+  const build = { expense: totalReply, income: totalReply, difference: differenceReply, largest: largestReply }[query.kind]
+  return { lines: build(query, data), context: query }
+}
+
+function followUp(text, previous, data, now) {
+  const category = findCategory(text, data.categories)
+  const kind = /pemasukan/.test(text) ? 'income' : /pengeluaran/.test(text) ? 'expense' : null
+  if (!category && !kind && !mentionsPeriod(text)) return null
+  return answerQuery(
+    {
+      ...previous,
+      kind: kind ?? previous.kind,
+      type: kind ?? previous.type,
+      category: category ?? previous.category,
+      period: mentionsPeriod(text) ? parsePeriod(text, now) : previous.period,
+    },
+    data,
+  )
+}
+
+// Commands change data, so they only describe what would happen; runCommand does it after a confirmation.
+const MOVE = /^pindah(kan)?\b/i
+const CREATE = /^(buat|bikin|tambah)(kan)? kantong\b/i
+
+const pocketList = (wallet) => [{ id: '', name: 'Pribadi', balance: wallet.main }, ...wallet.pockets]
+
+function moveCommand(text, wallet) {
+  const money = parseAmount(text)
+  if (!money) return { lines: ['Berapa yang dipindahkan? Misalnya "pindahkan 50rb ke Uang saku".'] }
+  const rest = text.replace(MOVE, ' ').replace(money.text, ' ').replace(/\brp\b\.?/gi, ' ')
+  const named = (keyword) => rest.match(new RegExp(`\\b${keyword}\\s+(.+?)(?=\\s+(?:dari|ke)\\b|$)`, 'i'))?.[1]
+  const [fromName, toName] = [named('dari'), named('ke')]
+  const pockets = pocketList(wallet)
+  // A side left out means the main pocket.
+  const find = (name) => (name ? pockets.find((p) => words(p.name) === words(name)) : pockets[0])
+  const from = find(fromName)
+  const to = find(toName)
+  if ((!fromName && !toName) || !from || !to) {
+    return { lines: ['Sebutkan kantongnya, misalnya "pindahkan 50rb dari Pribadi ke Uang saku".', `Kantong yang ada: ${pockets.map((p) => p.name).join(', ')}`] }
+  }
+  const command = { type: 'move', from: from.id, to: to.id, amount: money.amount }
+  const invalid = validateMove(command, wallet)
+  if (invalid) return { lines: [invalid] }
+  return { lines: [`Pindahkan ${formatRupiah(money.amount)} dari ${from.name} ke ${to.name}?`], command }
+}
+
+function validateCreate({ name, amount }, wallet) {
+  if (!name) return 'Apa nama kantongnya? Misalnya "buat kantong Kos 200rb".'
+  if (name.length > 30) return 'Nama kantong maksimal 30 karakter.'
+  const taken = [...pocketList(wallet), ...(wallet.targets ?? [])].some((p) => words(p.name) === words(name))
+  if (taken) return `Kantong atau target "${name}" sudah ada.`
+  return validateAmount(amount, wallet.main, { allowZero: true })
+}
+
+function createCommand(text, wallet) {
+  const money = parseAmount(text)
+  const name = text
+    .replace(CREATE, ' ')
+    .replace(money?.text ?? '', ' ')
+    .replace(/\b(isi|dengan|sebesar|rp)\b\.?/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const command = { type: 'create', name, amount: money?.amount ?? 0 }
+  const invalid = validateCreate(command, wallet)
+  if (invalid) return { lines: [invalid] }
+  return { lines: [`Buat kantong "${name}" dengan isi ${formatRupiah(command.amount)} dari Pribadi?`], command }
+}
+
+// Checked again here: balances may have changed since the question was shown.
+// actions: { movePocket, createPocket }. Resolves to an error message, or nothing on success.
+export async function runCommand(command, wallet, actions, now = new Date()) {
+  if (command.type === 'move') {
+    const gone = [command.from, command.to].some((id) => !pocketList(wallet).some((p) => p.id === id))
+    if (gone) return 'Kantongnya sudah tidak ada.'
+    return validateMove(command, wallet) ?? actions.movePocket(command.from || null, command.to || null, command.amount)
+  }
+  return validateCreate(command, wallet) ?? actions.createPocket(command.name, command.amount, today(now))
+}
+
+// { lines } to show, plus { entry } when the sentence describes a transaction, and { context }
+// to hand back with the next message.
+export function reply(input, data, now = new Date(), context = {}) {
   const text = input.trim().toLowerCase()
+  if (MOVE.test(text)) return moveCommand(input.trim(), data.wallet)
+  if (CREATE.test(text)) return createCommand(input.trim(), data.wallet)
   const entry = parseEntry(input.trim(), data.categories, now)
-  if (entry) return { lines: ['Periksa formulirnya, lalu tekan Simpan.'], entry }
+  if (entry) {
+    // Only a bare amount (and date) completes the sentence that was missing one.
+    const full = context.pending && !entry.note ? parseEntry(`${context.pending} ${input.trim()}`, data.categories, now) : entry
+    return { lines: ['Periksa formulirnya, lalu tekan Simpan.'], entry: full }
+  }
+  if (context.kind && FOLLOW_UP.test(text)) {
+    const next = followUp(text, context, data, now)
+    if (next) return next
+  }
   const answer = (lines) => ({ lines })
+  if (/\b(cara|gimana|bagaimana)\b/.test(text)) {
+    const topic = HOW_TO.find(([pattern]) => pattern.test(text))
+    if (topic) return answer([topic[1]])
+  }
   if (/jatah|boleh jajan/.test(text)) return answer(allowanceReply(data, now))
   if (/target/.test(text)) return answer(targetReply(data, now))
   if (/banding|lebih (boros|hemat)/.test(text)) return answer(compareReply(data, now))
-  if (/terbesar/.test(text)) return answer(largestReply(text, data, now))
-  if (/boros/.test(text)) return answer(topReply(data, now))
-  if (/selisih/.test(text)) return answer(differenceReply(text, data, now))
-  if (/saldo|sisa|kantong/.test(text)) return answer(balanceReply(data))
-  if (/pemasukan|penghasilan/.test(text)) return answer(totalReply('income', text, data, now))
   const category = findCategory(text, data.categories)
-  const aboutTime = /berapa|bulan|minggu|hari ini|hari terakhir|kemarin/.test(text) || MONTH.test(text)
-  if (/pengeluaran|keluar|habis/.test(text) || (category && aboutTime)) return answer(totalReply('expense', text, data, now))
-  if (category) return { lines: ['Berapa nominalnya? Ketik ulang, misalnya "makan siang 25rb".'] }
-  return { lines: ['Saya belum paham. Pilih tombol di bawah, atau ketik transaksi seperti "makan siang 25rb".'] }
+  const period = parsePeriod(text, now)
+  const ask = (kind) => answerQuery({ kind, type: /pemasukan/.test(text) ? 'income' : 'expense', category, period }, data)
+  if (/terbesar/.test(text)) return ask('largest')
+  if (/boros/.test(text)) return answer(topReply(data, now))
+  if (/selisih/.test(text)) return ask('difference')
+  if (/saldo|sisa|kantong/.test(text)) return answer(balanceReply(data))
+  if (/pemasukan|penghasilan/.test(text)) return ask('income')
+  if (/pengeluaran|keluar|habis|berapa/.test(text) && (category || !/berapa/.test(text) || mentionsPeriod(text))) return ask('expense')
+  // "kemarin makan siang" may be a question or an unfinished entry: answer, and still accept an amount.
+  if (category && mentionsPeriod(text)) {
+    const answered = ask('expense')
+    return { ...answered, context: { ...answered.context, pending: input.trim() } }
+  }
+  if (category) return { lines: ['Berapa nominalnya? Ketik saja, misalnya "25rb".'], context: { pending: input.trim() } }
+  return { lines: ['Saya belum paham. Pilih pertanyaan yang tersedia, atau ketik transaksi seperti "makan siang 25rb".'] }
 }
