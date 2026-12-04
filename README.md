@@ -17,6 +17,8 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 - **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
 
 - **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
+- **Animasi pembuka** singkat di HP, bisa dilewati dengan ketukan.
+- **Kunci aplikasi:** PIN 6 angka, opsional sidik jari atau wajah, per perangkat. Terkunci saat dibuka atau setelah 1 menit di latar belakang. Lupa PIN diganti dengan password akun; 5 kali salah akan logout. Kunci ini hanya menutup tampilan, bukan melindungi data browser.
 - **Tema** gelap atau terang, dan halaman **Bantuan**.
 - **Hapus data atau akun**, dengan password dan konfirmasi.
 

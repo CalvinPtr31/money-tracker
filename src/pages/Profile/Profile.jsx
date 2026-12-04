@@ -3,6 +3,7 @@ import Avatar from '../../components/Avatar.jsx'
 import LogoutButton from '../../components/LogoutButton.jsx'
 import { avatarPosition, displayName } from '../../lib/profile.js'
 import AccountForms from './AccountForms.jsx'
+import LockSettings from './LockSettings.jsx'
 import ThemeSwitch from './ThemeSwitch.jsx'
 
 function Profile({ user }) {
@@ -25,6 +26,7 @@ function Profile({ user }) {
       <Link to="/profil/ubah" className="edit-profile">Ubah profil</Link>
       <AccountForms user={user} className="inline-account" />
       <ThemeSwitch />
+      <LockSettings user={user} />
       <Link to="/profil/kategori" className="menu-link">Kategori</Link>
       <Link to="/profil/bantuan" className="menu-link">Bantuan</Link>
       <Link to="/profil/hapus" className="menu-link expense">Hapus data atau akun</Link>

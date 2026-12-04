@@ -7,8 +7,21 @@ export const displayName = (user) => user.user_metadata?.username?.trim() || use
 // Which part of the photo the avatar frame shows, in percent. Centre by default.
 export function avatarPosition(user) {
   const { x, y } = user.user_metadata?.avatar_position ?? {}
-  const percent = (value) => (Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 50)
+  const percent = (value) => (Number.isFinite(value) ? clampPercent(value) : 50)
   return { x: percent(x), y: percent(y) }
+}
+
+const clampPercent = (value) => Math.min(100, Math.max(0, value))
+
+// New position after the photo is dragged by (dx, dy) pixels inside a square frame of side `frame`.
+// The photo covers the frame, so it can only move along the side that overflows.
+export function dragPosition(position, dx, dy, { width, height }, frame) {
+  const scale = frame / Math.min(width, height)
+  const move = (percent, delta, side) => {
+    const overflow = side * scale - frame
+    return overflow > 0.5 ? clampPercent(percent - (delta / overflow) * 100) : percent
+  }
+  return { x: move(position.x, dx, width), y: move(position.y, dy, height) }
 }
 
 export function validateAvatar(file) {

@@ -226,8 +226,10 @@ button.side-logout {
   overflow-wrap: anywhere;
 }
 
+/* The fixed track keeps a tall photo from stretching past the frame, so object-position can move it. */
 .avatar {
   overflow: hidden;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .user .avatar,
@@ -252,14 +254,25 @@ button.side-logout {
   align-items: center;
 }
 
-.position-preview {
+.position-drag {
   justify-self: center;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
-input[type='range'] {
-  width: 100%;
-  padding: 0;
-  accent-color: var(--accent);
+.position-drag:active {
+  cursor: grabbing;
+}
+
+.position-drag .avatar.large {
+  width: 10rem;
+  height: 10rem;
+}
+
+.position-drag img {
+  pointer-events: none;
 }
 
 input[type='file'] {
@@ -1152,5 +1165,54 @@ button.eye {
     max-height: 90svh;
     margin: auto 0 0;
     border-radius: 16px 16px 0 0;
+  }
+}
+
+/* Opening animation, see Splash.jsx. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: var(--bg);
+  animation: splash-out 0.3s 2s forwards;
+}
+
+.splash svg {
+  width: 8rem;
+  height: 8rem;
+}
+
+.splash-coin {
+  animation: splash-coin 0.7s 0.1s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+}
+
+.splash p {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  animation: splash-name 0.4s 0.6s both;
+}
+
+@keyframes splash-coin {
+  from {
+    opacity: 0;
+    translate: 0 -320px;
+  }
+}
+
+@keyframes splash-name {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes splash-out {
+  to {
+    opacity: 0;
   }
 }

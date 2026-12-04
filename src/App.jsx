@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppLayout from './components/AppLayout.jsx'
 import Loading from './components/Loading.jsx'
+import LockGate from './components/LockGate.jsx'
 import TransactionsGate from './components/TransactionsGate.jsx'
 import { recovery, supabase } from './lib/supabase.js'
 import Auth from './pages/Auth/Auth.jsx'
@@ -35,23 +36,25 @@ function App() {
   if (recovering) return <NewPassword />
 
   return (
-    <BrowserRouter key={session.user.id}>
-      <Routes>
-        <Route element={<AppLayout user={session.user} />}>
-          <Route element={<TransactionsGate />}>
-            <Route index element={<Overview />} />
-            <Route path="transaksi" element={<Transactions />} />
-            <Route path="target" element={<Targets />} />
-            <Route path="profil/kategori" element={<Categories />} />
+    <LockGate key={session.user.id} user={session.user}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppLayout user={session.user} />}>
+            <Route element={<TransactionsGate />}>
+              <Route index element={<Overview />} />
+              <Route path="transaksi" element={<Transactions />} />
+              <Route path="target" element={<Targets />} />
+              <Route path="profil/kategori" element={<Categories />} />
+            </Route>
+            <Route path="profil" element={<Profile user={session.user} />} />
+            <Route path="profil/ubah" element={<EditProfile user={session.user} />} />
+            <Route path="profil/bantuan" element={<Help />} />
+            <Route path="profil/hapus" element={<DeleteData user={session.user} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-          <Route path="profil" element={<Profile user={session.user} />} />
-          <Route path="profil/ubah" element={<EditProfile user={session.user} />} />
-          <Route path="profil/bantuan" element={<Help />} />
-          <Route path="profil/hapus" element={<DeleteData user={session.user} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </LockGate>
   )
 }
 
