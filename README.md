@@ -13,8 +13,8 @@ Aplikasi web untuk mencatat dan memantau keuangan pribadi: saldo, kantong budget
 - **Transaksi:** tambah, ubah, hapus, cari menurut catatan atau kategori, filter menurut bulan, jenis, dan kategori, 20 transaksi per halaman.
 - **Arus kas:** grafik garis harian, bulanan, dan tahunan, dengan filter kategori.
 - **Target:** menabung untuk suatu barang dengan harga dan tenggat opsional, progres, saran tabungan per bulan, riwayat, dan tarik tabungan.
-- **Profil:** ganti foto dan atur posisinya, ganti username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat tombol Ubah profil.
-- **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di menu Pengaturan.
+- **Profil:** ganti foto dan atur posisinya, ganti username, email, dan password. Di HP, halaman ini bernama Pengaturan dan form-nya ada di halaman terpisah lewat ikon pensil di sebelah username.
+- **Export PDF:** laporan semua transaksi lewat jendela cetak browser. Ada di halaman Transaksi.
 
 - **Kategori:** enam bawaan (Makan, Transport, Belanja, Tagihan, Gaji, Lainnya) ditambah kategori buatan sendiri.
 - **Animasi pembuka** singkat di HP, bisa dilewati dengan ketukan.

@@ -662,14 +662,35 @@ button.hit span {
   justify-self: start;
 }
 
+.identity-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.identity-text > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .edit-profile {
-  padding: 0.7rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--raised);
   color: inherit;
-  text-align: center;
-  text-decoration: none;
+}
+
+.group-title {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 /* Same breakpoint as the mobile menu. */
@@ -679,7 +700,7 @@ button.hit span {
   }
 
   .app .edit-profile {
-    display: block;
+    display: grid;
   }
 }
 
