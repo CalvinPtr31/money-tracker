@@ -8,13 +8,15 @@ import Field from './Field.jsx'
 import PocketOptions from './PocketOptions.jsx'
 
 // With `initial` the form edits that transaction; `wallet` must then exclude it.
-function TransactionForm({ wallet, categories, onSubmit, initial, initialCover, pocketNames }) {
+// `draft` only prefills a new one.
+function TransactionForm({ wallet, categories, onSubmit, initial, initialCover, pocketNames, draft }) {
+  const start = initial ?? draft
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [type, setType] = useState(initial?.type ?? 'expense')
-  const [amount, setAmount] = useState(String(initial?.amount ?? ''))
-  const [date, setDate] = useState(initial?.date ?? today)
-  const [pocketId, setPocketId] = useState(initial?.pocket_id ?? '')
+  const [type, setType] = useState(start?.type ?? 'expense')
+  const [amount, setAmount] = useState(String(start?.amount ?? ''))
+  const [date, setDate] = useState(start?.date ?? today)
+  const [pocketId, setPocketId] = useState(start?.pocket_id ?? '')
   const [coverId, setCoverId] = useState(
     () => wallet.pockets.find((p) => p.id === initialCover?.from_pocket)?.id ?? '',
   )
@@ -89,7 +91,7 @@ function TransactionForm({ wallet, categories, onSubmit, initial, initialCover, 
         </Field>
       )}
       <Field label="Kategori">
-        <select name="category" defaultValue={initial?.category}>
+        <select name="category" defaultValue={start?.category}>
           {categories.map((category) => <option key={category}>{category}</option>)}
         </select>
       </Field>
@@ -97,7 +99,7 @@ function TransactionForm({ wallet, categories, onSubmit, initial, initialCover, 
         <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
       <Field label="Catatan">
-        <input name="note" maxLength={200} defaultValue={initial?.note} />
+        <input name="note" maxLength={200} defaultValue={start?.note} />
       </Field>
       <Button type="submit" disabled={busy}>Simpan</Button>
       {error && <Alert>{error}</Alert>}

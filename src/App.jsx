@@ -5,6 +5,7 @@ import Loading from './components/Loading.jsx'
 import LockGate from './components/LockGate.jsx'
 import TransactionsGate from './components/TransactionsGate.jsx'
 import { recovery, supabase } from './lib/supabase.js'
+import Assistant from './pages/Assistant/Assistant.jsx'
 import Auth from './pages/Auth/Auth.jsx'
 import NewPassword from './pages/Auth/NewPassword.jsx'
 import Categories from './pages/Profile/Categories.jsx'
@@ -44,6 +45,7 @@ function App() {
               <Route index element={<Overview />} />
               <Route path="transaksi" element={<Transactions />} />
               <Route path="target" element={<Targets />} />
+              <Route path="asisten" element={<Assistant user={session.user} />} />
               <Route path="profil/kategori" element={<Categories />} />
             </Route>
             <Route path="profil" element={<Profile user={session.user} />} />

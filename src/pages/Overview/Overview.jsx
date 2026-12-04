@@ -46,6 +46,7 @@ function Overview() {
         <h1>Ringkasan</h1>
         <AddTransaction wallet={wallet} categories={categories} onAdd={add} />
       </div>
+      <Link to="/asisten" className="menu-link mobile-only">Tanya Asisten</Link>
       <Balance total={wallet.total} anchorDate={anchor?.date} onSave={setBalance} hidden={hidden} onToggleHidden={toggleHidden} />
       <Pockets
         wallet={wallet}

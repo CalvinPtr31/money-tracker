@@ -1,0 +1,250 @@
+// A rule-based helper, not AI: fixed question patterns answered from the data already in the app.
+import { targetProgress } from './pockets.js'
+import { expenseByCategory, filterTransactions, formatDate, formatRupiah, percentChange, summarize, today } from './transactions.js'
+
+export const QUESTIONS = ['Saldo', 'Jatah harian', 'Pengeluaran hari ini', 'Pengeluaran minggu ini', 'Pengeluaran bulan ini', 'Pemasukan bulan ini', 'Selisih bulan ini', 'Paling boros', 'Transaksi terbesar', 'Banding bulan lalu', 'Target']
+
+const AMOUNT = /(\d+(?:[.,]\d+)*)\s*(?:(rb|ribu|k|jt|juta)(?![a-z]))?/gi
+const SCALE = { rb: 1000, ribu: 1000, k: 1000, jt: 1_000_000, juta: 1_000_000 }
+const THOUSANDS = /^\d{1,3}(\.\d{3})+(,00)?$/
+
+function toAmount(digits, suffix) {
+  const plain = THOUSANDS.test(digits) ? digits.replace(/\./g, '').replace(/,00$/, '') : digits
+  if (suffix) return Math.round(Number(plain.replace(',', '.')) * SCALE[suffix.toLowerCase()])
+  return /^\d+$/.test(plain) ? Number(plain) : NaN
+}
+
+// The amount written in a sentence, with the matched text. A number with rb/jt wins;
+// otherwise the largest one from 100 up, so "2 kopi 30000" reads 30000.
+export function parseAmount(text) {
+  const found = [...text.matchAll(AMOUNT)]
+    .map((m) => ({ text: m[0], suffix: m[2], amount: toAmount(m[1], m[2]) }))
+    .filter((m) => Number.isSafeInteger(m.amount) && (m.suffix ? m.amount > 0 : m.amount >= 100))
+  return found.find((m) => m.suffix) ?? found.sort((a, b) => b.amount - a.amount)[0] ?? null
+}
+
+const KEYWORDS = {
+  Makan: /\b(makan|minum|sarapan|kopi|jajan|nasi|bakso|mie|ayam)\b/,
+  Transport: /\b(transport|bensin|ojek|gojek|grab|parkir|tol|angkot|bus|kereta)\b/,
+  Belanja: /\b(belanja|beli|baju|sepatu|sabun)\b/,
+  Tagihan: /\b(tagihan|listrik|air|internet|wifi|pulsa|kuota|kos|sewa|cicilan)\b/,
+  Gaji: /\b(gaji|gajian)\b/,
+}
+
+const words = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+
+// A category named in the sentence (own categories included), else one guessed from keywords.
+function findCategory(text, categories) {
+  const haystack = words(text)
+  const named = categories.find((c) => c !== 'Lainnya' && haystack.includes(words(c)))
+  return named ?? Object.keys(KEYWORDS).find((c) => categories.includes(c) && KEYWORDS[c].test(haystack)) ?? null
+}
+
+const daysAgo = (now, days) => today(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days))
+
+const MONTHS = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
+const MONTH = new RegExp(`\\b(${MONTHS.join('|')})\\b(?:\\s+(20\\d\\d))?`, 'i')
+const DAY_OF_MONTH = /\b(?:tanggal|tgl)\s*(\d{1,2})\b/i
+
+// "tanggal 3" is the latest 3rd that is not in the future. null if that month has no such day.
+function dayOfMonth(day, now) {
+  const date = new Date(now.getFullYear(), now.getMonth() - (day > now.getDate() ? 1 : 0), day)
+  return date.getDate() === day ? today(date) : null
+}
+
+// The period a question asks about, as inclusive dates. This month unless the text says otherwise.
+export function parsePeriod(text, now = new Date()) {
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  const range = (label, from, to = from) => ({ label, from, to })
+  const wholeMonth = (label, y, m) => range(label, today(new Date(y, m, 1)), today(new Date(y, m + 1, 0)))
+  const lastDays = Number(text.match(/\b(\d{1,3}) hari (terakhir|lalu)/)?.[1])
+  if (lastDays) return range(`${lastDays} hari terakhir`, daysAgo(now, lastDays - 1), daysAgo(now, 0))
+  const monday = (now.getDay() + 6) % 7
+  if (/minggu (lalu|kemarin)/.test(text)) return range('minggu lalu', daysAgo(now, monday + 7), daysAgo(now, monday + 1))
+  if (/minggu ini/.test(text)) return range('minggu ini', daysAgo(now, monday), daysAgo(now, 0))
+  if (/bulan (lalu|kemarin)/.test(text)) return wholeMonth('bulan lalu', year, month - 1)
+  const named = text.match(MONTH)
+  if (named) {
+    const index = MONTHS.indexOf(named[1].toLowerCase())
+    // A month without a year means its latest occurrence.
+    const y = named[2] ? Number(named[2]) : year - (index > month ? 1 : 0)
+    return wholeMonth(`${MONTHS[index]} ${y}`, y, index)
+  }
+  const day = Number(text.match(DAY_OF_MONTH)?.[1])
+  const date = day && dayOfMonth(day, now)
+  if (date) return range(formatDate(date), date)
+  if (/hari ini/.test(text)) return range('hari ini', daysAgo(now, 0))
+  if (/kemarin/.test(text)) return range('kemarin', daysAgo(now, 1))
+  return wholeMonth('bulan ini', year, month)
+}
+
+const within = (transactions, { from, to }) => transactions.filter((t) => t.date >= from && t.date <= to)
+
+// A transaction draft from a sentence such as "kemarin makan siang 25rb", or null without an amount.
+export function parseEntry(text, categories, now = new Date()) {
+  // The year in "oktober 2026" is not money.
+  const money = parseAmount(text.replace(MONTH, ' '))
+  if (!money) return null
+  const income = /\b(gaji|gajian|terima|dapat|bonus|pemasukan)\b/i.test(text)
+  const category = findCategory(text, categories) ?? 'Lainnya'
+  const day = Number(text.match(DAY_OF_MONTH)?.[1])
+  const dated = day ? dayOfMonth(day, now) : null
+  const note = text
+    .replace(dated ? DAY_OF_MONTH : '', ' ')
+    .replace(money.text, ' ')
+    .replace(/\b(kemarin|hari ini|rp)\b\.?/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return {
+    type: income ? 'income' : 'expense',
+    amount: money.amount,
+    category,
+    date: dated ?? daysAgo(now, /\bkemarin\b/i.test(text) ? 1 : 0),
+    note: note.slice(0, 200),
+  }
+}
+
+function balanceReply({ wallet }) {
+  return [
+    `Saldo total: ${formatRupiah(wallet.total)}`,
+    `Pribadi: ${formatRupiah(wallet.main)}`,
+    ...wallet.pockets.map((p) => `${p.name}: ${formatRupiah(p.balance)}`),
+  ]
+}
+
+const monthsBack = (now, count) => today(new Date(now.getFullYear(), now.getMonth() - count, 1)).slice(0, 7)
+
+function totalReply(type, text, { transactions, categories }, now) {
+  const period = parsePeriod(text, now)
+  const category = findCategory(text, categories)
+  const total = summarize(filterTransactions(within(transactions, period), { category: category ?? '' }))[type]
+  return [`${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${category ? `${category} ` : ''}${period.label}: ${formatRupiah(total)}`]
+}
+
+function differenceReply(text, { transactions }, now) {
+  const period = parsePeriod(text, now)
+  const { income, expense, balance } = summarize(within(transactions, period))
+  return [
+    `Pemasukan ${period.label}: ${formatRupiah(income)}`,
+    `Pengeluaran: ${formatRupiah(expense)}`,
+    `Selisih: ${balance < 0 ? 'minus ' : ''}${formatRupiah(Math.abs(balance))}`,
+  ]
+}
+
+function largestReply(text, { transactions, categories }, now) {
+  const period = parsePeriod(text, now)
+  const type = /pemasukan/.test(text) ? 'income' : 'expense'
+  const top = filterTransactions(within(transactions, period), { type, category: findCategory(text, categories) ?? '' })
+    .toSorted((x, y) => y.amount - x.amount)
+    .slice(0, 3)
+  if (!top.length) return [`Tidak ada transaksi ${period.label}.`]
+  return [
+    `Transaksi terbesar ${period.label}:`,
+    ...top.map((t, i) => `${i + 1}. ${formatRupiah(t.amount)} ${t.category}${t.note ? ` (${t.note})` : ''}, ${formatDate(t.date)}`),
+  ]
+}
+
+function targetReply({ wallet }, now) {
+  if (!wallet.targets?.length) return ['Belum ada target. Buat di menu Target.']
+  return wallet.targets.map((t) => {
+    const { percent, remaining, reached, overdue, perMonth } = targetProgress(t, t.balance, today(now))
+    if (reached) return `${t.name}: 100%, sudah tercapai.`
+    const plan = overdue ? ' Tenggatnya sudah lewat.' : perMonth ? ` Perlu ${formatRupiah(perMonth)} per bulan.` : ''
+    return `${t.name}: ${percent}%, kurang ${formatRupiah(remaining)}.${plan}`
+  })
+}
+
+function topReply({ transactions }, now) {
+  const top = expenseByCategory(filterTransactions(transactions, { month: monthsBack(now, 0) })).slice(0, 3)
+  if (!top.length) return ['Belum ada pengeluaran bulan ini.']
+  return ['Paling boros bulan ini:', ...top.map((c, i) => `${i + 1}. ${c.category}: ${formatRupiah(c.amount)}`)]
+}
+
+function compareReply({ transactions }, now) {
+  const [current, previous] = [0, 1].map((n) => summarize(filterTransactions(transactions, { month: monthsBack(now, n) })).expense)
+  const change = percentChange(current, previous)
+  const lines = [`Bulan ini (belum selesai): ${formatRupiah(current)}`, `Bulan lalu: ${formatRupiah(previous)}`]
+  if (change === null) return [...lines, 'Bulan lalu belum ada pengeluaran untuk dibandingkan.']
+  const difference = formatRupiah(Math.abs(current - previous))
+  const percent = Math.abs(change).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  return [...lines, `${current > previous ? 'Lebih boros' : 'Lebih hemat'} ${difference} (${percent}%).`]
+}
+
+// An allowance is { pocket: id or null for Pribadi, until: YYYY-MM-DD, manual: amount per day or null }.
+export function validateAllowance({ until, manual }, now = new Date()) {
+  if (!until || until < today(now)) return 'Tanggal akhir wajib diisi dan tidak boleh sudah lewat.'
+  if (manual !== null && (!Number.isSafeInteger(manual) || manual <= 0)) return 'Jatah harus bilangan bulat lebih dari 0, atau kosong.'
+  return null
+}
+
+// The pocket an allowance draws from, or null once it has ended or its pocket is gone.
+function allowancePocket(allowance, wallet, now) {
+  if (!allowance || !(allowance.until >= today(now))) return null
+  if (!allowance.pocket) return { id: null, name: 'Pribadi', balance: wallet.main }
+  return wallet.pockets.find((p) => p.id === allowance.pocket) ?? null
+}
+
+// New expenses typed in the assistant start on the allowance pocket.
+export function draftPocket(entry, allowance, wallet, now = new Date()) {
+  const pocket = entry.type === 'expense' && allowancePocket(allowance, wallet, now)
+  return pocket ? { ...entry, pocket_id: pocket.id } : entry
+}
+
+const utcDay = (date) => Date.parse(`${date}T00:00Z`) / 86_400_000
+
+function customAllowance({ allowance, wallet, transactions }, now) {
+  const pocket = allowancePocket(allowance, wallet, now)
+  if (!pocket) return ['Periode jatah sudah lewat atau kantongnya sudah tidak ada. Tekan "Atur jatah harian".']
+  const date = today(now)
+  const days = utcDay(allowance.until) - utcDay(date) + 1
+  // shortcut: counts every expense dated today, even one a same-day "Atur saldo" already covers.
+  const { expense: spent } = summarize(
+    transactions.filter((t) => t.date === date && (t.pocket_id ?? null) === pocket.id),
+  )
+  // Automatic: share what the pocket held this morning, so today's figure stays put while spending.
+  const daily = allowance.manual ?? Math.floor(Math.max(0, pocket.balance + spent) / days)
+  const left = daily - spent
+  const lines = [
+    `Jatah hari ini: ${formatRupiah(daily)} dari ${pocket.name}`,
+    `Terpakai: ${formatRupiah(spent)}`,
+    left < 0 ? `Lewat ${formatRupiah(-left)}` : `Sisa hari ini: ${formatRupiah(left)}`,
+    `Isi ${pocket.name}: ${formatRupiah(pocket.balance)} untuk ${days} hari, sampai ${formatDate(allowance.until)}.`,
+  ]
+  if (!allowance.manual) return lines
+  const afterToday = pocket.balance - Math.max(0, left)
+  const end = afterToday - daily * (days - 1)
+  if (end >= 0) return [...lines, `Perkiraan sisa di akhir periode: ${formatRupiah(end)}`]
+  if (afterToday < 0) return [...lines, 'Peringatan: uangnya tidak cukup untuk sisa jatah hari ini.']
+  const last = daysAgo(now, -Math.floor(afterToday / daily))
+  return [...lines, `Peringatan: dengan jatah ini uang hanya cukup penuh sampai ${formatDate(last)}.`]
+}
+
+function allowanceReply(data, now) {
+  if (data.allowance) return customAllowance(data, now)
+  const { wallet } = data
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1
+  if (wallet.main <= 0) return ['Kantong Pribadi kosong atau minus, jadi tidak ada jatah harian.']
+  return [`Jatah harian: ${formatRupiah(Math.floor(wallet.main / days))}`, `Dari kantong Pribadi ${formatRupiah(wallet.main)} untuk ${days} hari, termasuk hari ini.`]
+}
+
+// { lines } to show, plus { entry } when the sentence describes a transaction.
+export function reply(input, data, now = new Date()) {
+  const text = input.trim().toLowerCase()
+  const entry = parseEntry(input.trim(), data.categories, now)
+  if (entry) return { lines: ['Periksa formulirnya, lalu tekan Simpan.'], entry }
+  const answer = (lines) => ({ lines })
+  if (/jatah|boleh jajan/.test(text)) return answer(allowanceReply(data, now))
+  if (/target/.test(text)) return answer(targetReply(data, now))
+  if (/banding|lebih (boros|hemat)/.test(text)) return answer(compareReply(data, now))
+  if (/terbesar/.test(text)) return answer(largestReply(text, data, now))
+  if (/boros/.test(text)) return answer(topReply(data, now))
+  if (/selisih/.test(text)) return answer(differenceReply(text, data, now))
+  if (/saldo|sisa|kantong/.test(text)) return answer(balanceReply(data))
+  if (/pemasukan|penghasilan/.test(text)) return answer(totalReply('income', text, data, now))
+  const category = findCategory(text, data.categories)
+  const aboutTime = /berapa|bulan|minggu|hari ini|hari terakhir|kemarin/.test(text) || MONTH.test(text)
+  if (/pengeluaran|keluar|habis/.test(text) || (category && aboutTime)) return answer(totalReply('expense', text, data, now))
+  if (category) return { lines: ['Berapa nominalnya? Ketik ulang, misalnya "makan siang 25rb".'] }
+  return { lines: ['Saya belum paham. Pilih tombol di bawah, atau ketik transaksi seperti "makan siang 25rb".'] }
+}

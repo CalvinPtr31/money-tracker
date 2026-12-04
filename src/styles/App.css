@@ -1064,6 +1064,10 @@ button.eye {
     display: inline;
   }
 
+  .app a.menu-link.mobile-only {
+    display: block;
+  }
+
   .app button.mobile-only {
     display: inline-flex;
   }
@@ -1274,4 +1278,162 @@ button.eye {
 
 .pin-keys button[aria-label='Buka dengan biometrik'] {
   font-size: 0.75rem;
+}
+
+/* Assistant chat: the page fills the screen, the input stays at the bottom, and only messages scroll. */
+.app:has(.assistant) {
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app:has(.assistant) .content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app:has(.assistant) main {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  padding-bottom: 1rem;
+}
+
+.app .panel.assistant {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.assistant h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+/* Few messages sit next to the input; unlike justify-content, this keeps long chats scrollable. */
+.chat > :first-child {
+  margin-top: auto;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+
+.bubble.mine {
+  align-self: flex-end;
+  border: 1px solid var(--accent);
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.assistant-body {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.chat-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 15rem;
+  overflow-y: auto;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border);
+}
+
+.side > * {
+  flex: none;
+}
+
+.side button {
+  padding-block: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.side .actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.side-backdrop {
+  display: none;
+}
+
+.chat-input {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  /* Room for the bottom menu. */
+  .app:has(.assistant) main {
+    padding: 0.5rem 0.5rem 5.5rem;
+  }
+
+  .side {
+    display: none;
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 3;
+    width: min(16rem, 80vw);
+    padding: 1rem;
+    background: var(--panel);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 0.4);
+  }
+
+  .side.open {
+    display: flex;
+  }
+
+  .side-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  /* While typing, the menu makes way for the keyboard. */
+  .app:has(.chat-input input:focus) aside {
+    display: none;
+  }
+
+  .app:has(.chat-input input:focus) main {
+    padding-bottom: 0.5rem;
+  }
 }

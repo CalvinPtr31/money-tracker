@@ -1,20 +1,14 @@
 import { useEffect, useState } from 'react'
-import { LOCK_AFTER_MS, getLock } from '../lib/lock.js'
+import { needsUnlock, watchSession } from '../lib/lock.js'
 import LockScreen from './LockScreen.jsx'
 
-// Renders the app only while unlocked.
+// Renders the app only while unlocked. A reload or a short absence does not lock it.
 function LockGate({ user, children }) {
-  const [locked, setLocked] = useState(() => Boolean(getLock(user.id)))
+  const [locked, setLocked] = useState(() => needsUnlock(user.id))
 
   useEffect(() => {
-    let hiddenAt = null
-    const onVisibility = () => {
-      if (document.hidden) hiddenAt = Date.now()
-      else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && getLock(user.id)) setLocked(true)
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [user.id])
+    if (!locked) return watchSession(user.id, document, window, () => setLocked(true))
+  }, [user.id, locked])
 
   return locked ? <LockScreen user={user} onUnlock={() => setLocked(false)} /> : children
 }

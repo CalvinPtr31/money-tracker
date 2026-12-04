@@ -1,7 +1,7 @@
 // Per-device screen lock. It hides the app from someone holding the unlocked phone;
 // it does not protect the stored Supabase session from someone who can read browser data.
 export const MAX_FAILS = 5
-export const LOCK_AFTER_MS = 60_000
+export const LOCK_AFTER_MS = 2 * 60_000
 export const PIN_LENGTH = 6
 
 // Keypad input: returns what stays typed, and the finished PIN after the last digit.
@@ -30,6 +30,37 @@ export function getLock(userId) {
 const save = (userId, lock) => localStorage.setItem(key(userId), JSON.stringify(lock))
 
 export const removeLock = (userId) => localStorage.removeItem(key(userId))
+
+// Locked unless the app was in use, unlocked, within the last LOCK_AFTER_MS.
+export function needsUnlock(userId, now = Date.now()) {
+  const lock = getLock(userId)
+  if (!lock) return false
+  const away = now - lock.seen
+  return !(away >= 0 && away <= LOCK_AFTER_MS)
+}
+
+function markSeen(userId) {
+  const lock = getLock(userId)
+  if (lock) save(userId, { ...lock, seen: Date.now() })
+}
+
+// Run only while unlocked. Records when the app is left or reloaded; returns the cleanup.
+export function watchSession(userId, doc, win, onLock) {
+  const onVisibility = () => {
+    if (doc.hidden) markSeen(userId)
+    else if (needsUnlock(userId)) onLock()
+  }
+  // Closing an already hidden app must not restart the clock.
+  const onPageHide = () => {
+    if (!doc.hidden) markSeen(userId)
+  }
+  doc.addEventListener('visibilitychange', onVisibility)
+  win.addEventListener('pagehide', onPageHide)
+  return () => {
+    doc.removeEventListener('visibilitychange', onVisibility)
+    win.removeEventListener('pagehide', onPageHide)
+  }
+}
 
 const toBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
 const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))

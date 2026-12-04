@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MAX_FAILS, checkPin, getLock, newPinStep, pressDigit, removeLock, setPin, validatePin } from './lock.js'
+import { LOCK_AFTER_MS, MAX_FAILS, checkPin, getLock, needsUnlock, newPinStep, pressDigit, removeLock, setPin, validatePin, watchSession } from './lock.js'
 
 const store = new Map()
 globalThis.localStorage = {
@@ -27,6 +27,50 @@ test('newPinStep asks twice', () => {
   const mismatch = newPinStep('123456', '654321')
   assert.ok(mismatch.error)
   assert.equal(mismatch.done, undefined)
+})
+
+// Stands in for document and window.
+const page = () => Object.assign(new EventTarget(), { hidden: false })
+const setSeen = (seen) => store.set('lock:s', JSON.stringify({ ...getLock('s'), seen }))
+
+test('needsUnlock', async () => {
+  assert.equal(needsUnlock('nobody'), false)
+  await setPin('s', '123456')
+  assert.equal(needsUnlock('s'), true)
+  for (const [seen, locked] of [[1000, false], [1000 + LOCK_AFTER_MS, true], [999 - LOCK_AFTER_MS, true], ['x', true]]) {
+    setSeen(seen)
+    assert.equal(needsUnlock('s', 1000), locked, String(seen))
+  }
+})
+
+test('watchSession: reload stays open, a long absence locks, closing cannot extend it', async () => {
+  await setPin('s', '123456')
+  const doc = page()
+  const win = new EventTarget()
+  let locks = 0
+  const stop = watchSession('s', doc, win, () => locks++)
+  const fire = (hidden, target, type) => {
+    doc.hidden = hidden
+    target.dispatchEvent(new Event(type))
+  }
+
+  fire(false, win, 'pagehide')
+  assert.equal(needsUnlock('s'), false)
+
+  fire(true, doc, 'visibilitychange')
+  fire(false, doc, 'visibilitychange')
+  assert.equal(locks, 0)
+
+  fire(true, doc, 'visibilitychange')
+  setSeen(Date.now() - LOCK_AFTER_MS - 1)
+  fire(true, win, 'pagehide')
+  assert.equal(needsUnlock('s'), true)
+  fire(false, doc, 'visibilitychange')
+  assert.equal(locks, 1)
+
+  stop()
+  fire(false, win, 'pagehide')
+  assert.equal(needsUnlock('s'), true)
 })
 
 test('checkPin counts wrong tries and blocks', async () => {

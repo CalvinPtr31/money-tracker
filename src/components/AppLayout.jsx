@@ -25,6 +25,10 @@ function AppLayout({ user }) {
               <Icon name={icon} /> {label}
             </NavLink>
           ))}
+          {/* On narrow screens the assistant is opened from Home. */}
+          <NavLink to="/asisten" className="desktop-only">
+            <Icon name="chat" /> Asisten
+          </NavLink>
           {/* On desktop the profile is reached from the top bar. */}
           <NavLink to="/profil" className="mobile-only">
             <Icon name="settings" /> Pengaturan

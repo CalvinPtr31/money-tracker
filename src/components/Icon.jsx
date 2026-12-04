@@ -9,6 +9,7 @@ const PATHS = {
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   logout: 'M9 4H5v16h4M15 8l4 4-4 4M19 12H9',
   plus: 'M12 5v14M5 12h14',
+  chat: 'M4 5h16v11H9l-5 4z',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
 }
