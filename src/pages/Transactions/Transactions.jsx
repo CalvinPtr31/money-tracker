@@ -4,16 +4,18 @@ import AddTransaction from '../../components/AddTransaction.jsx'
 import Button from '../../components/Button.jsx'
 import Field from '../../components/Field.jsx'
 import Modal from '../../components/Modal.jsx'
+import PeriodPicker from '../../components/PeriodPicker.jsx'
 import TransactionForm from '../../components/TransactionForm.jsx'
 import TransactionList from '../../components/TransactionList.jsx'
-import { filterTransactions, formatMonth, paginate } from '../../lib/transactions.js'
+import { filterTransactions, paginate, periodLabel, periodRange } from '../../lib/transactions.js'
 import Report from './Report.jsx'
 
 const PAGE_SIZE = 10
 
 function Transactions() {
   const { transactions, categories, wallet, pocketNames, add, update, editContext, remove } = useOutletContext()
-  const [filter, setFilter] = useState({ query: '', month: '', type: '', category: '' })
+  const [filter, setFilter] = useState({ query: '', type: '', category: '' })
+  const [period, setPeriod] = useState({ preset: 'all' })
   const [showFilter, setShowFilter] = useState(false)
   const [editing, setEditing] = useState(null)
   const [page, setPage] = useState(1)
@@ -21,10 +23,10 @@ function Transactions() {
     setFilter({ ...filter, [event.target.name]: event.target.value })
     setPage(1)
   }
-  const filtered = filterTransactions(transactions, filter)
+  const filtered = filterTransactions(transactions, { ...filter, ...periodRange(period) })
   const shown = paginate(filtered, page, PAGE_SIZE)
   const filterLabel = [
-    filter.month ? formatMonth(filter.month, { month: 'long', year: 'numeric' }) : 'Semua bulan',
+    period.preset === 'all' ? 'Semua tanggal' : periodLabel(period),
     { '': 'semua jenis', income: 'pemasukan', expense: 'pengeluaran' }[filter.type],
     filter.category || 'semua kategori',
     filter.query.trim() && `pencarian "${filter.query.trim()}"`,
@@ -49,7 +51,7 @@ function Transactions() {
           <h2>Daftar</h2>
           <div className="actions">
             <button type="button" className="mobile-only" aria-expanded={showFilter} onClick={() => setShowFilter(!showFilter)}>
-              Filter{Object.values(filter).some(Boolean) && ' (aktif)'}
+              Filter{(period.preset !== 'all' || Object.values(filter).some(Boolean)) && ' (aktif)'}
             </button>
             <Button disabled={filtered.length === 0} title="Di jendela cetak, pilih Simpan sebagai PDF" onClick={() => window.print()}>
               Export PDF
@@ -60,9 +62,11 @@ function Transactions() {
           <Field label="Cari">
             <input name="query" type="search" placeholder="Kata kunci" value={filter.query} onChange={change} />
           </Field>
-          <Field label="Bulan">
-            <input name="month" type="month" value={filter.month} onChange={change} />
-          </Field>
+          {/* Not a Field: a label would forward clicks inside the dialog to the button. */}
+          <div className="period-field">
+            Periode
+            <PeriodPicker value={period} onChange={(next) => { setPeriod(next); setPage(1) }} />
+          </div>
           <Field label="Jenis">
             <select name="type" value={filter.type} onChange={change}>
               <option value="">Semua</option>

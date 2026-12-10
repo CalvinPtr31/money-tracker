@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { axisTicks, currentBalance, dailySeries, expenseByCategory, filterTransactions, monthOptions, monthlySeries, paginate, percentChange, summarize, today, validate, validateBalance, validateCategory, yearlySeries } from './transactions.js'
+import { axisTicks, chartSeries, currentBalance, expenseByCategory, filterTransactions, monthlySeries, paginate, percentChange, periodRange, summarize, today, validate, validateBalance, validateCategory, yearlySeries } from './transactions.js'
 
 test('currentBalance', () => {
   const anchor = { amount: 500000, date: '2026-12-15', created_at: '2026-12-15T05:00:00+00:00' }
@@ -99,11 +99,30 @@ test('yearlySeries fills gap years and includes the current year', () => {
   assert.deepEqual(yearlySeries([], '2026'), [{ year: '2026', income: 0, expense: 0, net: 0 }])
 })
 
-test('dailySeries covers every day, leap year included', () => {
-  assert.equal(dailySeries([], '2028-02').length, 29)
-  const series = dailySeries(rows, '2026-12')
-  assert.equal(series.length, 31)
-  assert.deepEqual(series[1], { day: '2026-12-02', income: 100, expense: 5, net: 95 })
+test('periodRange', () => {
+  const now = new Date(2027, 0, 3)
+  const range = (preset) => Object.values(periodRange({ preset }, now)).join(' ')
+  assert.equal(range('7'), '2026-12-28 2027-01-03')
+  assert.equal(range('month'), '2027-01-01 2027-01-31')
+  assert.equal(range('lastMonth'), '2026-12-01 2026-12-31')
+  assert.equal(range('year'), '2027-01-01 2027-12-31')
+  assert.equal(range('all'), ' ')
+  assert.deepEqual(periodRange({ preset: 'custom', from: '2026-02-01', to: '2026-02-03' }, now), { from: '2026-02-01', to: '2026-02-03' })
+})
+
+test('filterTransactions date range is inclusive', () => {
+  assert.deepEqual(filterTransactions(rows, { from: '2026-11-30', to: '2026-12-01' }), [rows[0], rows[1]])
+})
+
+test('chartSeries picks days, months or years by range length', () => {
+  const keys = (from, to) => chartSeries(rows, { from, to }, '2026').map((p) => p.key)
+  assert.equal(keys('2028-02-01', '2028-02-29').length, 29)
+  assert.deepEqual(keys('2026-11-30', '2026-12-01'), ['2026-11-30', '2026-12-01'])
+  assert.deepEqual(keys('2026-11-30', '2027-01-01'), ['2026-11', '2026-12', '2027-01'])
+  assert.deepEqual(keys('2024-12-31', '2027-01-01'), ['2024', '2025', '2026', '2027'])
+  assert.deepEqual(keys('', ''), ['2026'])
+  // A partial month counts only the days inside the range.
+  assert.equal(chartSeries(rows, { from: '2026-12-02', to: '2027-02-01' }, '2026')[0].expense, 5)
 })
 
 test('axisTicks covers zero, negatives and an empty range', () => {
@@ -117,12 +136,6 @@ test('paginate slices and clamps the page', () => {
   assert.deepEqual(paginate([1, 2, 3], 2, 2), { items: [3], page: 2, pages: 2 })
   assert.deepEqual(paginate([1, 2], 2, 2), { items: [1, 2], page: 1, pages: 1 })
   assert.deepEqual(paginate([], 0, 2), { items: [], page: 1, pages: 1 })
-})
-
-test('monthOptions spans years, newest first, and keeps the chosen month', () => {
-  assert.deepEqual(monthOptions([{ date: '2025-11-02' }], '2026-02'), ['2026-02', '2026-01', '2025-12', '2025-11'])
-  assert.deepEqual(monthOptions([], '2026-02'), ['2026-02', '2026-01'])
-  assert.equal(monthOptions([], '2026-02', '2027-01')[0], '2027-01')
 })
 
 test('custom categories', () => {

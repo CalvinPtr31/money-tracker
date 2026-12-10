@@ -68,12 +68,15 @@ export function summarize(transactions) {
 }
 
 // Empty filter values match everything. month is a date prefix: YYYY, YYYY-MM or YYYY-MM-DD.
+// from and to are inclusive dates.
 // query matches part of the note or category name, ignoring case.
-export const filterTransactions = (transactions, { month = '', type = '', category = '', query = '' }) => {
+export const filterTransactions = (transactions, { month = '', from = '', to = '', type = '', category = '', query = '' }) => {
   const needle = query.trim().toLowerCase()
   return transactions.filter(
     (t) =>
       t.date.startsWith(month) &&
+      (!from || t.date >= from) &&
+      (!to || t.date <= to) &&
       (!type || t.type === type) &&
       (!category || t.category === category) &&
       (!needle || `${t.note ?? ''}
@@ -100,16 +103,6 @@ export function monthlySeries(transactions, endMonth, count) {
     const key = monthKey(new Date(year, month - count + i, 1))
     const { income, expense, balance } = summarize(filterTransactions(transactions, { month: key }))
     return { month: key, income, expense, net: balance }
-  })
-}
-
-// Every day of month (YYYY-MM), in order.
-export function dailySeries(transactions, month) {
-  const [year, number] = month.split('-').map(Number)
-  return Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => {
-    const day = today(new Date(year, number - 1, i + 1))
-    const { income, expense, balance } = summarize(filterTransactions(transactions, { month: day }))
-    return { day, income, expense, net: balance }
   })
 }
 
@@ -141,15 +134,34 @@ const compact = new Intl.NumberFormat('id-ID', { notation: 'compact' })
 
 export const formatCompact = (amount) => (isHidden() ? '••' : compact.format(amount))
 
-// Month keys from the oldest transaction (or this year's January) to the newest, newest first.
-// `include` keeps an already chosen month in the list.
-export function monthOptions(transactions, currentMonth, include = currentMonth) {
-  const keys = [`${currentMonth.slice(0, 4)}-01`, currentMonth, include, ...transactions.map((t) => t.date.slice(0, 7))]
-  keys.sort()
-  const [firstYear, firstMonth] = keys[0].split('-').map(Number)
-  const [lastYear, lastMonth] = keys.at(-1).split('-').map(Number)
-  const count = (lastYear - firstYear) * 12 + lastMonth - firstMonth + 1
-  return Array.from({ length: count }, (_, i) => monthKey(new Date(lastYear, lastMonth - 1 - i, 1)))
+export const PERIODS = { 7: '7 hari terakhir', month: 'Bulan ini', lastMonth: 'Bulan lalu', year: 'Tahun ini', all: 'Semua' }
+
+// Inclusive dates of a period { preset, from, to }. Empty strings mean no limit.
+export function periodRange({ preset, from = '', to = '' }, now = new Date()) {
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  const span = (first, last) => ({ from: today(first), to: today(last) })
+  if (preset === '7') return span(new Date(y, m, now.getDate() - 6), now)
+  if (preset === 'month') return span(new Date(y, m, 1), new Date(y, m + 1, 0))
+  if (preset === 'lastMonth') return span(new Date(y, m - 1, 1), new Date(y, m, 0))
+  if (preset === 'year') return span(new Date(y, 0, 1), new Date(y, 11, 31))
+  return { from, to }
+}
+
+export const periodLabel = ({ preset, from, to }) => PERIODS[preset] ?? `${formatDate(from)} – ${formatDate(to)}`
+
+// Chart points keyed by day (up to 31 days), month (up to 24 months) or year (longer, or no limit).
+export function chartSeries(transactions, { from, to }, currentYear) {
+  if (!from) return yearlySeries(transactions, currentYear).map(({ year, ...totals }) => ({ key: year, ...totals }))
+  const inRange = filterTransactions(transactions, { from, to })
+  const [year, month, day] = from.split('-').map(Number)
+  const [lastYear, lastMonth] = to.split('-').map(Number)
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1
+  const months = (lastYear - year) * 12 + lastMonth - month + 1
+  const point = (key) => ({ key, ...summarize(filterTransactions(inRange, { month: key })) })
+  if (days <= 31) return Array.from({ length: days }, (_, i) => point(today(new Date(year, month - 1, day + i))))
+  if (months <= 24) return Array.from({ length: months }, (_, i) => point(monthKey(new Date(year, month - 1 + i, 1))))
+  return Array.from({ length: lastYear - year + 1 }, (_, i) => point(String(year + i)))
 }
 
 // page starts at 1 and is clamped, so deleting the last row of the last page steps back.
